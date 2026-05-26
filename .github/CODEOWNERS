@@ -1,0 +1,14 @@
+# CortexOS Code Owners
+# https://docs.github.com/en/repositories/managing-your-repositories-settings-and-features/customizing-your-repository/about-code-owners
+#
+# These owners will be the default owners for everything in the repo.
+# They will be requested for review when someone opens a pull request.
+
+* @estebandev213
+
+# Architecture documentation requires extra care.
+/docs/adr/ @estebandev213
+
+# Infrastructure changes require careful review.
+/docker/ @estebandev213
+/.github/ @estebandev213
