@@ -1,29 +1,12 @@
 # CortexOS Local Development Infrastructure
-# Spins up PostgreSQL 16 and Redis 7 for local development.
+# PostgreSQL is managed by Supabase (cloud).
+# This file runs Redis for local rate limiting and caching.
 # Usage:
 #   docker compose -f docker/docker-compose.yml up -d        Start services
 #   docker compose -f docker/docker-compose.yml down         Stop services
 #   docker compose -f docker/docker-compose.yml logs -f      Tail logs
 
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: cortexos-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: cortexos_dev
-      POSTGRES_USER: cortexos
-      POSTGRES_PASSWORD: localdev_password
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U cortexos -d cortexos_dev"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
   redis:
     image: redis:7-alpine
     container_name: cortexos-redis
@@ -39,7 +22,5 @@ services:
       retries: 5
 
 volumes:
-  postgres_data:
-    name: cortexos_postgres_data
   redis_data:
     name: cortexos_redis_data
