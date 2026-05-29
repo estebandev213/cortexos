@@ -8,6 +8,13 @@
       "when": 1779993636423,
       "tag": "0000_previous_komodo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1780096841423,
+      "tag": "0001_magenta_whiplash",
+      "breakpoints": true
     }
   ]
 }

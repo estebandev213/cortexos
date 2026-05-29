@@ -23,7 +23,10 @@ export const usersTable = pgTable(
       withTimezone: true,
     }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
   },
   (table) => ({
     emailUnique: uniqueIndex("users_email_unique").on(table.email),
