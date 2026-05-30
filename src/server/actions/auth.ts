@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/auth/server";
+import { db } from "@/lib/db";
+import { usersTable } from "@/lib/db/schema";
 
 const signInSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -66,7 +68,7 @@ export async function signUpWithEmail(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
@@ -76,6 +78,21 @@ export async function signUpWithEmail(
 
   if (error) {
     return { error: error.message, fields };
+  }
+
+  if (data.user) {
+    try {
+      await db
+        .insert(usersTable)
+        .values({
+          id: data.user.id,
+          email: data.user.email!,
+          name: parsed.data.name || null,
+        })
+        .onConflictDoNothing();
+    } catch (err) {
+      console.error("Failed to sync user record to public.users:", err);
+    }
   }
 
   redirect("/onboarding");
