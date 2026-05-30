@@ -4,6 +4,7 @@ import { createClient } from "@/lib/auth/server";
 import { db } from "@/lib/db";
 import { usersTable } from "@/lib/db/schema";
 import { StepIndicator } from "@/components/features/onboarding/StepIndicator";
+import { PdfUploadForm } from "@/components/features/onboarding/PdfUploadForm";
 import { saveStep1, saveStep2, saveStep3, skipOnboarding } from "@/server/actions/onboarding";
 
 type SearchParams = Promise<{ step?: string; subjectId?: string; error?: string }>;
@@ -227,51 +228,45 @@ function SourceTypeSelector({
             </span>
           </summary>
 
-          <form action={action} className="border-t border-border px-5 pb-5 pt-4 space-y-4">
-            <input type="hidden" name="sourceType" value={type} />
-            <input type="hidden" name="subjectId" value={subjectId} />
-
-            {type === "pdf" && (
-              <Field label="Choose file" htmlFor={`file-${type}`}>
-                <input
-                  id={`file-${type}`}
-                  name="file"
-                  type="file"
-                  accept=".pdf"
-                  required
-                  className="block w-full rounded-lg border border-input bg-transparent px-4 py-3 text-sm text-foreground file:mr-4 file:rounded file:border-0 file:bg-muted file:px-3 file:py-1 file:text-sm file:text-foreground"
-                />
-              </Field>
-            )}
+          <div className="border-t border-border px-5 pb-5 pt-4 space-y-4">
+            {type === "pdf" && <PdfUploadForm subjectId={subjectId} />}
 
             {type === "text" && (
-              <Field label="Your notes" htmlFor={`content-${type}`}>
-                <textarea
-                  id={`content-${type}`}
-                  name="rawContent"
-                  rows={6}
-                  placeholder="Paste your notes here (min. 50 characters)..."
-                  required
-                  className={`${inputClass} resize-none`}
-                />
-              </Field>
+              <form action={action} className="space-y-4">
+                <input type="hidden" name="sourceType" value="text" />
+                <input type="hidden" name="subjectId" value={subjectId} />
+                <Field label="Your notes" htmlFor="content-text">
+                  <textarea
+                    id="content-text"
+                    name="rawContent"
+                    rows={6}
+                    placeholder="Paste your notes here (min. 50 characters)..."
+                    required
+                    className={`${inputClass} resize-none`}
+                  />
+                </Field>
+                <PrimaryButton>Continue →</PrimaryButton>
+              </form>
             )}
 
             {type === "url" && (
-              <Field label="URL" htmlFor={`content-${type}`}>
-                <input
-                  id={`content-${type}`}
-                  name="rawContent"
-                  type="url"
-                  placeholder="https://..."
-                  required
-                  className={inputClass}
-                />
-              </Field>
+              <form action={action} className="space-y-4">
+                <input type="hidden" name="sourceType" value="url" />
+                <input type="hidden" name="subjectId" value={subjectId} />
+                <Field label="URL" htmlFor="content-url">
+                  <input
+                    id="content-url"
+                    name="rawContent"
+                    type="url"
+                    placeholder="https://..."
+                    required
+                    className={inputClass}
+                  />
+                </Field>
+                <PrimaryButton>Continue →</PrimaryButton>
+              </form>
             )}
-
-            <PrimaryButton>Continue →</PrimaryButton>
-          </form>
+          </div>
         </details>
       ))}
     </div>
