@@ -110,10 +110,10 @@ export async function saveStep3(formData: FormData): Promise<void> {
   const subjectId = String(formData.get("subjectId") ?? "");
 
   let parsed:
-    | z.ZodSafeParseSuccess<z.infer<typeof step3PdfSchema>>
-    | z.ZodSafeParseSuccess<z.infer<typeof step3TextSchema>>
-    | z.ZodSafeParseSuccess<z.infer<typeof step3UrlSchema>>
-    | z.ZodSafeParseError<unknown>;
+    | z.SafeParseSuccess<z.infer<typeof step3PdfSchema>>
+    | z.SafeParseSuccess<z.infer<typeof step3TextSchema>>
+    | z.SafeParseSuccess<z.infer<typeof step3UrlSchema>>
+    | z.SafeParseError<unknown>;
 
   if (sourceType === "pdf") {
     const file = formData.get("file") as File | null;
