@@ -1,7 +1,7 @@
 "use server";
 
 import { eq, and, asc, desc } from "drizzle-orm";
-import { generateObject } from "ai";
+import { generateText } from "ai";
 import { createClient } from "@/lib/auth/server";
 import { db } from "@/lib/db";
 import {
@@ -13,7 +13,7 @@ import {
   type Roadmap,
   type Concept,
 } from "@/lib/db/schema";
-import { geminiFlash } from "@/lib/ai";
+import { aiModel } from "@/lib/ai";
 import { roadmapSchema } from "@/lib/ai/schemas";
 import { buildRoadmapPrompt } from "@/lib/ai/prompts";
 
@@ -53,12 +53,14 @@ export async function generateRoadmap(
       weeklyHours: userRow.weeklyHoursAvailable ?? 5,
     });
 
-    const { object } = await generateObject({
-      model: geminiFlash,
-      schema: roadmapSchema,
+    const { text } = await generateText({
+      model: aiModel,
       prompt,
       temperature: 0.7,
     });
+
+    const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+    const object = roadmapSchema.parse(JSON.parse(json));
 
     const [roadmapRow] = await db
       .insert(roadmapsTable)
