@@ -13,5 +13,5 @@ const groq = createGroq({
 });
 
 export const geminiFlash: LanguageModel = isProduction
-  ? groq("mixtral-8x7b-32768")
+  ? groq("moonshotai/kimi-k2-instruct-0905")
   : (ollama("llama3.2:3b") as unknown as LanguageModel);
