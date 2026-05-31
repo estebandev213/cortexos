@@ -2,7 +2,8 @@ import type { LanguageModel } from "ai";
 import { createGroq } from "@ai-sdk/groq";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 
-const isProduction = process.env["NODE_ENV"] === "production";
+//const isProduction = process.env["NODE_ENV"] === "production";
+const isProduction = true;
 
 const ollama = createOpenAICompatible({
   name: "ollama",
