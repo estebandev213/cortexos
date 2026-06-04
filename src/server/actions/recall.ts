@@ -226,7 +226,7 @@ export async function getReviewQueue(): Promise<Concept[]> {
     .where(
       and(
         eq(knowledgeStatesTable.userId, user.id),
-        lte(knowledgeStatesTable.nextReviewAt, new Date()),
+        lte(knowledgeStatesTable.nextReviewAt, sql`now() + interval '2 days'`),
       ),
     )
     .orderBy(asc(knowledgeStatesTable.nextReviewAt))

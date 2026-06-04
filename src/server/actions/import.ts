@@ -3,7 +3,7 @@
 import { eq, and } from "drizzle-orm";
 import { createClient } from "@/lib/auth/server";
 import { db } from "@/lib/db";
-import { importsTable } from "@/lib/db/schema";
+import { importsTable, subjectsTable } from "@/lib/db/schema";
 
 import { extractFromText, extractFromUrl, extractFromPdf } from "@/lib/import/extractors";
 
@@ -89,7 +89,18 @@ export async function uploadAndCreateImport(
   if (!user) return { success: false, error: "Unauthorized" };
 
   const sourceType = String(formData.get("sourceType") ?? "");
-  const subjectId = formData.get("subjectId") as string | null;
+  const rawSubjectId = formData.get("subjectId") as string | null;
+  const newSubjectName = formData.get("newSubjectName") as string | null;
+
+  let subjectId: string | null = rawSubjectId || null;
+
+  if (!subjectId && newSubjectName?.trim()) {
+    const [created] = await db
+      .insert(subjectsTable)
+      .values({ userId: user.id, title: newSubjectName.trim() })
+      .returning({ id: subjectsTable.id });
+    subjectId = created?.id ?? null;
+  }
 
   try {
     if (sourceType === "pdf") {

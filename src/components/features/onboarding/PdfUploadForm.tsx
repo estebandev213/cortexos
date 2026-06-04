@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { ChevronRight } from "lucide-react";
 import { uploadAndCreateImport } from "@/server/actions/import";
 
 export function PdfUploadForm({ subjectId }: { subjectId: string }) {
@@ -65,9 +66,15 @@ export function PdfUploadForm({ subjectId }: { subjectId: string }) {
       <button
         type="submit"
         disabled={isPending}
-        className="w-full rounded-lg bg-primary px-6 py-3.5 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+        className="cursor-pointer w-full rounded-lg bg-primary px-6 py-3.5 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
       >
-        {isPending ? "Uploading…" : "Upload PDF →"}
+        {isPending ? (
+          "Uploading…"
+        ) : (
+          <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
+            Upload PDF <ChevronRight size={16} />
+          </span>
+        )}
       </button>
     </form>
   );
