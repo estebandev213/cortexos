@@ -2,7 +2,14 @@
 
 import { useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { UploadCloud, FileText, Link as LinkIcon, CheckCircle, Loader2 } from "lucide-react";
+import {
+  UploadCloud,
+  FileText,
+  Link as LinkIcon,
+  CheckCircle,
+  Loader2,
+  ArrowRight,
+} from "lucide-react";
 import { uploadAndCreateImport } from "@/server/actions/import";
 import { processImport } from "@/server/actions/import";
 import { generateRoadmap } from "@/server/actions/roadmap";
@@ -43,6 +50,7 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
   const [textContent, setTextContent] = useState("");
   const [urlValue, setUrlValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [limitReached, setLimitReached] = useState(false);
   const [stepIndex, setStepIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -95,6 +103,11 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
       setStepIndex(0);
       const uploadResult = await uploadAndCreateImport(formData);
       if (!uploadResult.success || !uploadResult.importId) {
+        if (uploadResult.limitReached) {
+          setLimitReached(true);
+          setStepIndex(null);
+          return;
+        }
         setError(uploadResult.error ?? "Upload failed.");
         setStepIndex(null);
         return;
@@ -342,6 +355,50 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
           )}
         </div>
       </section>
+
+      {limitReached && (
+        <div
+          style={{
+            border: "1px solid rgba(16,185,129,0.25)",
+            background: "rgba(16,185,129,0.06)",
+            borderRadius: "var(--radius)",
+            padding: "16px 18px",
+          }}
+        >
+          <p style={{ fontSize: 14, fontWeight: 600, color: "white", marginBottom: 4 }}>
+            You&apos;ve reached your free plan limit
+          </p>
+          <p
+            style={{
+              fontSize: 13,
+              color: "rgba(255,255,255,0.5)",
+              marginBottom: 14,
+              lineHeight: 1.5,
+            }}
+          >
+            Upgrade to Pro for unlimited imports
+          </p>
+          <a
+            href="/pricing"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              height: 36,
+              padding: "0 16px",
+              borderRadius: 8,
+              background: "linear-gradient(135deg, #10b981, #059669)",
+              color: "white",
+              fontSize: 13,
+              fontWeight: 500,
+              textDecoration: "none",
+              boxShadow: "0 0 16px rgba(16,185,129,0.3)",
+            }}
+          >
+            Upgrade Now <ArrowRight size={14} />
+          </a>
+        </div>
+      )}
 
       {error && (
         <div

@@ -19,6 +19,7 @@ export const usersTable = pgTable(
     primaryGoal: text("primary_goal"),
     weeklyHoursAvailable: integer("weekly_hours_available"),
     subscriptionTier: text("subscription_tier").notNull().default("free"),
+    stripeCustomerId: text("stripe_customer_id"),
     onboardingCompletedAt: timestamp("onboarding_completed_at", {
       withTimezone: true,
     }),

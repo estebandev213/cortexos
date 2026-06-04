@@ -1,9 +1,10 @@
 "use server";
 
-import { eq, and } from "drizzle-orm";
+import { eq, and, count, gte, sql } from "drizzle-orm";
 import { createClient } from "@/lib/auth/server";
 import { db } from "@/lib/db";
-import { importsTable, subjectsTable } from "@/lib/db/schema";
+import { importsTable, subjectsTable, usersTable } from "@/lib/db/schema";
+import { canImport } from "@/lib/auth/permissions";
 
 import { extractFromText, extractFromUrl, extractFromPdf } from "@/lib/import/extractors";
 
@@ -80,13 +81,40 @@ export async function processImport(
 
 export async function uploadAndCreateImport(
   formData: FormData,
-): Promise<{ success: boolean; importId?: string; error?: string }> {
+): Promise<{ success: boolean; importId?: string; error?: string; limitReached?: boolean }> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) return { success: false, error: "Unauthorized" };
+
+  const [userRow] = await db
+    .select({ subscriptionTier: usersTable.subscriptionTier })
+    .from(usersTable)
+    .where(eq(usersTable.id, user.id))
+    .limit(1);
+
+  const tier = (userRow?.subscriptionTier ?? "free") as "free" | "pro";
+
+  const countResult = await db
+    .select({ value: count() })
+    .from(importsTable)
+    .where(
+      and(
+        eq(importsTable.userId, user.id),
+        gte(importsTable.createdAt, sql`date_trunc('month', now())`),
+      ),
+    );
+  const importsThisMonth = countResult[0]?.value ?? 0;
+
+  if (!canImport(tier, importsThisMonth)) {
+    return {
+      success: false,
+      error: "Monthly import limit reached. Upgrade to Pro for unlimited imports.",
+      limitReached: true,
+    };
+  }
 
   const sourceType = String(formData.get("sourceType") ?? "");
   const rawSubjectId = formData.get("subjectId") as string | null;

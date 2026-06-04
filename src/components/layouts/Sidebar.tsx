@@ -280,16 +280,42 @@ export function Sidebar({
                 >
                   {displayName}
                 </p>
-                <span
-                  style={{
-                    fontSize: 11,
-                    color: "rgba(255,255,255,0.4)",
-                    display: "block",
-                    marginTop: 2,
-                  }}
-                >
-                  {isPro ? "Pro Member" : "Premium Student"}
-                </span>
+                {isPro ? (
+                  <span
+                    style={{
+                      display: "inline-block",
+                      marginTop: 3,
+                      fontSize: 10,
+                      fontWeight: 600,
+                      letterSpacing: "0.06em",
+                      color: "#10b981",
+                      background: "rgba(16,185,129,0.12)",
+                      border: "1px solid rgba(16,185,129,0.35)",
+                      borderRadius: 4,
+                      padding: "1px 6px",
+                      boxShadow: "0 0 8px rgba(16,185,129,0.25)",
+                    }}
+                  >
+                    PRO
+                  </span>
+                ) : (
+                  <span
+                    style={{
+                      display: "inline-block",
+                      marginTop: 3,
+                      fontSize: 10,
+                      fontWeight: 500,
+                      letterSpacing: "0.04em",
+                      color: "rgba(255,255,255,0.35)",
+                      background: "rgba(255,255,255,0.05)",
+                      border: "1px solid rgba(255,255,255,0.08)",
+                      borderRadius: 4,
+                      padding: "1px 6px",
+                    }}
+                  >
+                    FREE PLAN
+                  </span>
+                )}
               </div>
               <ChevronDown size={15} style={{ color: "rgba(255,255,255,0.3)", flexShrink: 0 }} />
             </>
@@ -320,7 +346,7 @@ export function Sidebar({
             >
               Unlock advanced roadmaps, AI tutor and exclusive content.
             </p>
-            <Link href="/dashboard" style={{ display: "block", textDecoration: "none" }}>
+            <Link href="/pricing" style={{ display: "block", textDecoration: "none" }}>
               <div
                 style={{
                   background: "linear-gradient(135deg, #10b981, #059669)",
