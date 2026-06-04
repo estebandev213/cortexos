@@ -2,19 +2,27 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { createClient } from "@/lib/auth/server";
 import { db } from "@/lib/db";
 import { usersTable, subjectsTable, importsTable } from "@/lib/db/schema";
 
 const step1Schema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
-  primaryGoal: z.string().min(3, "Goal must be at least 3 characters"),
+  primaryGoal: z
+    .string()
+    .min(3, "Goal must be at least 3 characters")
+    .max(100, "Goal must be at most 100 characters"),
 });
+
+export type Step1State = {
+  success: false;
+  error: string;
+  values: { name: string; primaryGoal: string };
+} | null;
 
 const step2Schema = z.object({
   subjectTitle: z.string().min(2, "Subject must be at least 2 characters"),
-  subjectDescription: z.string().optional(),
   weeklyHoursAvailable: z.coerce
     .number()
     .int("Must be a whole number")
@@ -49,18 +57,20 @@ async function getCurrentUserId(): Promise<string> {
   return user.id;
 }
 
-export async function saveStep1(formData: FormData): Promise<void> {
+export async function saveStep1(_prevState: Step1State, formData: FormData): Promise<Step1State> {
+  const name = String(formData.get("name") ?? "");
+  const primaryGoal = String(formData.get("primaryGoal") ?? "");
+
   const userId = await getCurrentUserId();
 
-  const parsed = step1Schema.safeParse({
-    name: formData.get("name"),
-    primaryGoal: formData.get("primaryGoal"),
-  });
+  const parsed = step1Schema.safeParse({ name, primaryGoal });
 
   if (!parsed.success) {
-    redirect(
-      `/onboarding?step=1&error=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Invalid input")}`,
-    );
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid input",
+      values: { name, primaryGoal },
+    };
   }
 
   await db
@@ -76,7 +86,6 @@ export async function saveStep2(formData: FormData): Promise<void> {
 
   const parsed = step2Schema.safeParse({
     subjectTitle: formData.get("subjectTitle"),
-    subjectDescription: formData.get("subjectDescription") || undefined,
     weeklyHoursAvailable: formData.get("weeklyHoursAvailable"),
   });
 
@@ -86,21 +95,38 @@ export async function saveStep2(formData: FormData): Promise<void> {
     );
   }
 
-  const [subject] = await db
-    .insert(subjectsTable)
-    .values({
-      userId,
-      title: parsed.data.subjectTitle,
-      description: parsed.data.subjectDescription ?? null,
-    })
-    .returning({ id: subjectsTable.id });
+  let subjectId: string;
+
+  try {
+    const [inserted] = await db
+      .insert(subjectsTable)
+      .values({
+        userId,
+        title: parsed.data.subjectTitle,
+        description: null,
+      })
+      .returning({ id: subjectsTable.id });
+    subjectId = inserted!.id;
+  } catch {
+    // Unique constraint violation — subject with this title already exists for user
+    const [existing] = await db
+      .select({ id: subjectsTable.id })
+      .from(subjectsTable)
+      .where(
+        and(eq(subjectsTable.userId, userId), eq(subjectsTable.title, parsed.data.subjectTitle)),
+      )
+      .limit(1);
+
+    if (!existing) throw new Error("Failed to create or find subject");
+    subjectId = existing.id;
+  }
 
   await db
     .update(usersTable)
     .set({ weeklyHoursAvailable: parsed.data.weeklyHoursAvailable })
     .where(eq(usersTable.id, userId));
 
-  redirect(`/onboarding?step=3&subjectId=${subject!.id}`);
+  redirect(`/onboarding?step=3&subjectId=${subjectId}`);
 }
 
 export async function saveStep3(formData: FormData): Promise<void> {

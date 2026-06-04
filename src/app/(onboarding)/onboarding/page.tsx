@@ -1,11 +1,14 @@
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { createClient } from "@/lib/auth/server";
 import { db } from "@/lib/db";
-import { usersTable } from "@/lib/db/schema";
+import { subjectsTable, usersTable } from "@/lib/db/schema";
 import { StepIndicator } from "@/components/features/onboarding/StepIndicator";
 import { PdfUploadForm } from "@/components/features/onboarding/PdfUploadForm";
-import { saveStep1, saveStep2, saveStep3, skipOnboarding } from "@/server/actions/onboarding";
+import { saveStep2, saveStep3, skipOnboarding } from "@/server/actions/onboarding";
+import { Step1Form } from "./Step1Form";
+import { HoursSlider } from "./HoursSlider";
+import { FileText, AlignLeft, Link } from "lucide-react";
 
 type SearchParams = Promise<{ step?: string; subjectId?: string; error?: string }>;
 
@@ -21,20 +24,46 @@ export default async function OnboardingPage({ searchParams }: { searchParams: S
 
   if (!user) redirect("/login");
 
-  const [dbUser] = await db
-    .select({ name: usersTable.name })
-    .from(usersTable)
-    .where(eq(usersTable.id, user.id));
+  const [dbUser, latestSubject] = await Promise.all([
+    db
+      .select({
+        name: usersTable.name,
+        primaryGoal: usersTable.primaryGoal,
+        weeklyHoursAvailable: usersTable.weeklyHoursAvailable,
+      })
+      .from(usersTable)
+      .where(eq(usersTable.id, user.id))
+      .then((r) => r[0]),
+    validStep === 2
+      ? db
+          .select({ title: subjectsTable.title })
+          .from(subjectsTable)
+          .where(eq(subjectsTable.userId, user.id))
+          .orderBy(desc(subjectsTable.createdAt))
+          .limit(1)
+          .then((r) => r[0])
+      : Promise.resolve(undefined),
+  ]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4">
+    <main className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-lg space-y-10">
         <StepIndicator currentStep={validStep} />
 
         {validStep === 1 && (
-          <Step1Form defaultName={dbUser?.name ?? ""} error={error} action={saveStep1} />
+          <Step1Form
+            defaultName={dbUser?.name ?? ""}
+            defaultPrimaryGoal={dbUser?.primaryGoal ?? ""}
+          />
         )}
-        {validStep === 2 && <Step2Form error={error} action={saveStep2} />}
+        {validStep === 2 && (
+          <Step2Form
+            error={error}
+            action={saveStep2}
+            defaultSubjectTitle={latestSubject?.title ?? ""}
+            defaultHours={dbUser?.weeklyHoursAvailable ?? 4}
+          />
+        )}
         {validStep === 3 && (
           <Step3Form
             subjectId={subjectId ?? ""}
@@ -48,62 +77,16 @@ export default async function OnboardingPage({ searchParams }: { searchParams: S
   );
 }
 
-function Step1Form({
-  defaultName,
-  error,
-  action,
-}: {
-  defaultName: string;
-  error?: string;
-  action: (formData: FormData) => Promise<void>;
-}) {
-  return (
-    <div className="space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-          Let&apos;s get to know you
-        </h1>
-        <p className="text-muted-foreground">This helps CortexOS tailor your experience.</p>
-      </div>
-
-      <form action={action} className="space-y-6">
-        <Field label="Your name" htmlFor="name">
-          <input
-            id="name"
-            name="name"
-            type="text"
-            defaultValue={defaultName}
-            placeholder="e.g. Alex"
-            required
-            className={inputClass}
-          />
-        </Field>
-
-        <Field label="What's your primary goal?" htmlFor="primaryGoal">
-          <input
-            id="primaryGoal"
-            name="primaryGoal"
-            type="text"
-            placeholder="e.g. Ace my algorithms exam"
-            required
-            className={inputClass}
-          />
-        </Field>
-
-        {error && <ErrorMessage>{error}</ErrorMessage>}
-
-        <PrimaryButton>Continue →</PrimaryButton>
-      </form>
-    </div>
-  );
-}
-
 function Step2Form({
   error,
   action,
+  defaultSubjectTitle,
+  defaultHours,
 }: {
   error?: string;
   action: (formData: FormData) => Promise<void>;
+  defaultSubjectTitle: string;
+  defaultHours: number;
 }) {
   return (
     <div className="space-y-8">
@@ -115,44 +98,24 @@ function Step2Form({
       </div>
 
       <form action={action} className="space-y-6">
-        <Field label="Subject" htmlFor="subjectTitle">
+        <Field label="Your first subject" htmlFor="subjectTitle">
           <input
             id="subjectTitle"
             name="subjectTitle"
             type="text"
-            placeholder="e.g. Python, Calculus, IELTS"
+            placeholder="e.g. Python, Calculus"
+            defaultValue={defaultSubjectTitle}
             required
             className={inputClass}
           />
         </Field>
 
-        <Field label="Description (optional)" htmlFor="subjectDescription">
-          <input
-            id="subjectDescription"
-            name="subjectDescription"
-            type="text"
-            placeholder="e.g. Exam prep for December"
-            className={inputClass}
-          />
-        </Field>
-
-        <Field label="Hours available per week" htmlFor="weeklyHoursAvailable">
-          <input
-            id="weeklyHoursAvailable"
-            name="weeklyHoursAvailable"
-            type="number"
-            min={1}
-            max={40}
-            placeholder="e.g. 10"
-            required
-            className={inputClass}
-          />
-        </Field>
+        <HoursSlider defaultValue={defaultHours} />
 
         {error && <ErrorMessage>{error}</ErrorMessage>}
 
-        <div className="flex flex-col gap-3">
-          <PrimaryButton>Continue →</PrimaryButton>
+        <div className="flex flex-col gap-6 mt-6">
+          <PrimaryButton>Continue</PrimaryButton>
           <BackLink href="/onboarding?step=1" />
         </div>
       </form>
@@ -209,19 +172,22 @@ function SourceTypeSelector({
   action: (formData: FormData) => Promise<void>;
 }) {
   const options = [
-    { type: "pdf", label: "Upload PDF", description: "Upload a PDF document" },
-    { type: "text", label: "Paste text", description: "Paste notes or excerpts" },
-    { type: "url", label: "Paste URL", description: "Link to an article or page" },
+    { type: "pdf", label: "Upload PDF", description: "Upload a PDF document", icon: FileText },
+    { type: "text", label: "Paste text", description: "Paste notes or excerpts", icon: AlignLeft },
+    { type: "url", label: "Paste URL", description: "Link to an article or page", icon: Link },
   ] as const;
 
   return (
     <div className="space-y-4">
-      {options.map(({ type, label, description }) => (
-        <details key={type} className="group rounded-lg border border-border">
+      {options.map(({ type, label, description, icon: Icon }) => (
+        <details key={type} name="source-type" className="group rounded-lg border border-border">
           <summary className="flex cursor-pointer select-none items-center justify-between px-5 py-4 text-foreground">
-            <div>
-              <p className="font-medium">{label}</p>
-              <p className="text-sm text-muted-foreground">{description}</p>
+            <div className="flex items-center gap-4">
+              <Icon size={20} className="shrink-0 text-muted-foreground" />
+              <div>
+                <p className="font-medium">{label}</p>
+                <p className="text-sm text-muted-foreground">{description}</p>
+              </div>
             </div>
             <span className="text-muted-foreground transition-transform group-open:rotate-90">
               ›
@@ -245,7 +211,7 @@ function SourceTypeSelector({
                     className={`${inputClass} resize-none`}
                   />
                 </Field>
-                <PrimaryButton>Continue →</PrimaryButton>
+                <PrimaryButton>Continue</PrimaryButton>
               </form>
             )}
 
@@ -263,7 +229,7 @@ function SourceTypeSelector({
                     className={inputClass}
                   />
                 </Field>
-                <PrimaryButton>Continue →</PrimaryButton>
+                <PrimaryButton>Continue</PrimaryButton>
               </form>
             )}
           </div>
@@ -304,7 +270,7 @@ function PrimaryButton({ children }: { children: React.ReactNode }) {
   return (
     <button
       type="submit"
-      className="w-full rounded-lg bg-primary px-6 py-3.5 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90"
+      className="mt-8 cursor-pointer w-full rounded-lg bg-primary px-6 py-3.5 text-base font-medium text-primary-foreground transition-opacity hover:opacity-90"
     >
       {children}
     </button>
