@@ -15,6 +15,13 @@
       "when": 1780096841423,
       "tag": "0001_magenta_whiplash",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1780603544255,
+      "tag": "0002_petite_captain_universe",
+      "breakpoints": true
     }
   ]
 }
