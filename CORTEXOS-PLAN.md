@@ -112,6 +112,12 @@ Deliverables:
 
 ---
 
+### Phase 3.5 — Cohere Embeddings for Semantic Chunk Retrieval
+
+Replaces recency-based retrieval with semantic similarity search using Cohere embeddings.
+
+---
+
 ### Phase 4 — Material Library + Search
 
 **Why fourth:** Once users have notes, chat, and roadmaps, they need to organize and find them.

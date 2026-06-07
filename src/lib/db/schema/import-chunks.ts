@@ -1,4 +1,5 @@
 import { pgTable, uuid, text, integer, timestamp, index } from "drizzle-orm/pg-core";
+import { vector } from "drizzle-orm/pg-core";
 import { importsTable } from "./imports";
 import { usersTable } from "./users";
 
@@ -14,6 +15,7 @@ export const importChunksTable = pgTable(
       .references(() => usersTable.id, { onDelete: "cascade" }),
     content: text("content").notNull(),
     chunkIndex: integer("chunk_index").notNull(),
+    embedding: vector("embedding", { dimensions: 1024 }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({

@@ -5,6 +5,24 @@ import { createClient } from "@/lib/auth/server";
 import { db } from "@/lib/db";
 import { importsTable, importChunksTable } from "@/lib/db/schema";
 import { chunkText } from "@/lib/ai/chunker";
+import { embedText } from "@/lib/ai/embeddings";
+
+async function embedBatch(texts: string[]): Promise<(number[] | null)[]> {
+  const results: (number[] | null)[] = [];
+  for (let i = 0; i < texts.length; i += 10) {
+    const batch = texts.slice(i, i + 10);
+    const embeddings = await Promise.all(
+      batch.map((t) =>
+        embedText(t).catch((err: unknown) => {
+          console.error("EMBED ERROR:", err instanceof Error ? err.message : String(err));
+          return null;
+        }),
+      ),
+    );
+    results.push(...embeddings);
+  }
+  return results;
+}
 
 export async function createChunksForImport(
   importId: string,
@@ -28,6 +46,8 @@ export async function createChunksForImport(
     const chunks = chunkText(importRow.rawContent);
     if (chunks.length === 0) return { success: true, chunkCount: 0 };
 
+    const embeddings = await embedBatch(chunks);
+
     await db
       .insert(importChunksTable)
       .values(
@@ -36,6 +56,7 @@ export async function createChunksForImport(
           userId: user.id,
           content,
           chunkIndex,
+          embedding: embeddings[chunkIndex] ?? null,
         })),
       )
       .onConflictDoNothing();
