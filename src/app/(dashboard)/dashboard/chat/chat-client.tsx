@@ -20,9 +20,9 @@ const confidenceBadge: Record<
 > = {
   high: {
     label: "High confidence",
-    color: "#10b981",
-    bg: "rgba(16,185,129,0.12)",
-    border: "rgba(16,185,129,0.3)",
+    color: "#4ade80",
+    bg: "rgba(34,197,94,0.12)",
+    border: "rgba(34,197,94,0.3)",
   },
   medium: {
     label: "Medium confidence",
@@ -284,12 +284,12 @@ export function ChatClient({ subjects }: { subjects: SubjectOption[] }) {
                         <div
                           style={{
                             maxWidth: "75%",
-                            background: "rgba(99,102,241,0.15)",
-                            border: "1px solid rgba(99,102,241,0.25)",
+                            background: "#6366f1",
+                            border: "1px solid rgba(99,102,241,0.5)",
                             borderRadius: "14px 14px 4px 14px",
                             padding: "10px 16px",
                             fontSize: 14,
-                            color: "rgba(255,255,255,0.9)",
+                            color: "white",
                             lineHeight: 1.6,
                           }}
                         >
@@ -298,14 +298,24 @@ export function ChatClient({ subjects }: { subjects: SubjectOption[] }) {
                       </div>
 
                       {/* AI answer */}
-                      <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: 12,
+                          alignItems: "flex-start",
+                          background: "#161616",
+                          borderLeft: "3px solid #6366f1",
+                          borderRadius: 10,
+                          padding: "12px 16px",
+                        }}
+                      >
                         <div
                           style={{
                             width: 30,
                             height: 30,
                             borderRadius: "50%",
-                            background: "rgba(16,185,129,0.12)",
-                            border: "1px solid rgba(16,185,129,0.25)",
+                            background: "rgba(99,102,241,0.12)",
+                            border: "1px solid rgba(99,102,241,0.25)",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
@@ -313,7 +323,7 @@ export function ChatClient({ subjects }: { subjects: SubjectOption[] }) {
                             marginTop: 2,
                           }}
                         >
-                          <MessageSquare size={13} style={{ color: "#10b981" }} />
+                          <MessageSquare size={13} style={{ color: "#818cf8" }} />
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div
@@ -373,8 +383,8 @@ export function ChatClient({ subjects }: { subjects: SubjectOption[] }) {
                         width: 30,
                         height: 30,
                         borderRadius: "50%",
-                        background: "rgba(16,185,129,0.12)",
-                        border: "1px solid rgba(16,185,129,0.25)",
+                        background: "rgba(99,102,241,0.12)",
+                        border: "1px solid rgba(99,102,241,0.25)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -383,7 +393,7 @@ export function ChatClient({ subjects }: { subjects: SubjectOption[] }) {
                     >
                       <Loader2
                         size={13}
-                        style={{ color: "#10b981", animation: "spin 1s linear infinite" }}
+                        style={{ color: "#818cf8", animation: "spin 1s linear infinite" }}
                       />
                     </div>
                     <span style={{ fontSize: 13, color: "var(--text-faint)", fontStyle: "italic" }}>

@@ -78,12 +78,12 @@ export default async function DashboardLayout({ children }: { children: ReactNod
               {children}
             </main>
 
-            <DashboardRightPanel
+            {/* <DashboardRightPanel
               stats={stats}
               sessionsThisWeek={sessionsThisWeek}
               reviewQueue={reviewQueue}
               roadmapCount={roadmaps.length}
-            />
+            /> */}
           </div>
         </div>
       </div>

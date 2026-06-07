@@ -480,29 +480,29 @@ export default async function DashboardPage() {
           value={stats.totalConcepts}
           label="Total Concepts"
           icon={Brain}
-          accentColor="#22c55e"
-          accentRgb="34,197,94"
+          accentColor="#6366f1"
+          accentRgb="99,102,241"
         />
         <StatCard
           value={stats.reviewingConcepts + stats.learningConcepts}
           label="In Progress"
           icon={Zap}
-          accentColor="#a78bfa"
-          accentRgb="167,139,250"
+          accentColor="#f59e0b"
+          accentRgb="245,158,11"
         />
         <StatCard
           value={stats.masteredConcepts}
           label="Mastered"
           icon={Trophy}
-          accentColor="#818cf8"
-          accentRgb="129,140,248"
+          accentColor="#22c55e"
+          accentRgb="34,197,94"
         />
         <StatCard
           value={stats.completedSessions}
           label="Sessions Completed"
           icon={CalendarCheck}
-          accentColor="#fbbf24"
-          accentRgb="251,191,36"
+          accentColor="#818cf8"
+          accentRgb="129,140,248"
         />
       </div>
 
@@ -549,14 +549,14 @@ export default async function DashboardPage() {
                 style={{
                   display: "inline-block",
                   marginTop: 16,
-                  background: "linear-gradient(135deg, #10b981, #059669)",
+                  background: "#6366f1",
                   color: "white",
                   borderRadius: 6,
                   padding: "8px 16px",
                   fontSize: 13,
                   fontWeight: 500,
-                  border: "1px solid rgba(16,185,129,0.4)",
-                  boxShadow: "0 0 20px rgba(16,185,129,0.3)",
+                  border: "1px solid rgba(99,102,241,0.4)",
+                  boxShadow: "0 0 20px rgba(99,102,241,0.3)",
                 }}
               >
                 Import material

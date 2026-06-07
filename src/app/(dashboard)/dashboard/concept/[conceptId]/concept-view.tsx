@@ -6,6 +6,7 @@ import { startRecallSession, submitRecallSession } from "@/server/actions/recall
 import { MasteryBadge } from "@/components/ui/MasteryBadge";
 import type { Concept, KnowledgeState } from "@/lib/db/schema";
 import type { Activity } from "@/lib/ai/schemas";
+import type { Difficulty } from "@/lib/ai/recall";
 
 type QuestionFeedback = {
   id: string;
@@ -85,9 +86,9 @@ function ActivityCard({
                 display: "flex",
                 alignItems: "center",
                 gap: 12,
-                background: isSelected ? "rgba(16,185,129,0.1)" : "rgba(255,255,255,0.02)",
+                background: isSelected ? "rgba(99,102,241,0.1)" : "rgba(255,255,255,0.02)",
                 border: isSelected
-                  ? "1px solid rgba(16,185,129,0.4)"
+                  ? "1px solid rgba(99,102,241,0.4)"
                   : "1px solid rgba(255,255,255,0.06)",
                 borderRadius: "var(--radius)",
                 padding: "12px 16px",
@@ -108,7 +109,7 @@ function ActivityCard({
                   width: 16,
                   height: 16,
                   borderRadius: "50%",
-                  border: isSelected ? "4px solid #10b981" : "1px solid rgba(255,255,255,0.2)",
+                  border: isSelected ? "4px solid #6366f1" : "1px solid rgba(255,255,255,0.2)",
                   flexShrink: 0,
                   background: "transparent",
                   transition: "border 150ms ease",
@@ -138,14 +139,14 @@ function ActivityCard({
                 style={{
                   flex: 1,
                   padding: "12px 16px",
-                  background: isSelected ? "rgba(16,185,129,0.1)" : "rgba(255,255,255,0.02)",
+                  background: isSelected ? "rgba(99,102,241,0.1)" : "rgba(255,255,255,0.02)",
                   border: isSelected
-                    ? "1px solid rgba(16,185,129,0.4)"
+                    ? "1px solid rgba(99,102,241,0.4)"
                     : "1px solid rgba(255,255,255,0.06)",
                   borderRadius: "var(--radius)",
                   fontSize: 14,
                   fontWeight: 500,
-                  color: isSelected ? "#10b981" : "rgba(255,255,255,0.7)",
+                  color: isSelected ? "#818cf8" : "rgba(255,255,255,0.7)",
                   cursor: "pointer",
                   textTransform: "capitalize",
                   transition: "background 150ms ease, border-color 150ms ease, color 150ms ease",
@@ -191,7 +192,7 @@ function ActivityCard({
           placeholder="Fill in the blank…"
           value={current}
           onChange={(e) => onAnswer(activity.id, e.target.value)}
-          onFocus={(e) => (e.target.style.borderColor = "rgba(16,185,129,0.5)")}
+          onFocus={(e) => (e.target.style.borderColor = "rgba(99,102,241,0.5)")}
           onBlur={(e) => (e.target.style.borderColor = "rgba(255,255,255,0.08)")}
         />
       </div>
@@ -245,9 +246,9 @@ function ActivityCard({
                   flex: 2,
                   fontSize: 13,
                   color: selected ? "white" : "rgba(255,255,255,0.4)",
-                  background: selected ? "rgba(16,185,129,0.06)" : "rgba(255,255,255,0.03)",
+                  background: selected ? "rgba(99,102,241,0.06)" : "rgba(255,255,255,0.03)",
                   border: selected
-                    ? "1px solid rgba(16,185,129,0.3)"
+                    ? "1px solid rgba(99,102,241,0.3)"
                     : "1px solid rgba(255,255,255,0.06)",
                   borderRadius: "var(--radius)",
                   padding: "8px 10px",
@@ -287,13 +288,14 @@ export function ConceptView({
   const [results, setResults] = useState<Results | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [difficulty, setDifficulty] = useState<Difficulty>("medium");
 
   const masteryLevel = knowledgeState?.masteryLevel ?? "unseen";
 
   function handleStart() {
     setError(null);
     startTransition(async () => {
-      const result = await startRecallSession(concept.id);
+      const result = await startRecallSession(concept.id, difficulty);
       if (!result.success || !result.sessionId || !result.activities) {
         setError(result.error ?? "Failed to start session");
         return;
@@ -416,6 +418,7 @@ export function ConceptView({
             style={{
               padding: 20,
               marginBottom: 24,
+              borderLeft: "3px solid #6366f1",
             }}
           >
             <p
@@ -436,7 +439,53 @@ export function ConceptView({
 
           {error && <p style={{ fontSize: 13, color: "#f87171", marginBottom: 16 }}>{error}</p>}
 
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+            {/* Difficulty selector */}
+            <div style={{ display: "flex", gap: 8 }}>
+              {(["easy", "medium", "hard"] as Difficulty[]).map((d) => {
+                const isSelected = difficulty === d;
+                const colors: Record<Difficulty, { bg: string; text: string; border: string }> = {
+                  easy: {
+                    bg: isSelected ? "rgba(34,197,94,0.15)" : "transparent",
+                    text: isSelected ? "#4ade80" : "rgba(255,255,255,0.45)",
+                    border: isSelected ? "rgba(34,197,94,0.5)" : "rgba(255,255,255,0.1)",
+                  },
+                  medium: {
+                    bg: isSelected ? "rgba(245,158,11,0.15)" : "transparent",
+                    text: isSelected ? "#fbbf24" : "rgba(255,255,255,0.45)",
+                    border: isSelected ? "rgba(245,158,11,0.5)" : "rgba(255,255,255,0.1)",
+                  },
+                  hard: {
+                    bg: isSelected ? "rgba(239,68,68,0.15)" : "transparent",
+                    text: isSelected ? "#f87171" : "rgba(255,255,255,0.45)",
+                    border: isSelected ? "rgba(239,68,68,0.5)" : "rgba(255,255,255,0.1)",
+                  },
+                };
+                const c = colors[d];
+                return (
+                  <button
+                    key={d}
+                    onClick={() => setDifficulty(d)}
+                    disabled={isPending}
+                    style={{
+                      height: 30,
+                      padding: "0 16px",
+                      borderRadius: 20,
+                      border: `1px solid ${c.border}`,
+                      background: c.bg,
+                      color: c.text,
+                      fontSize: 12,
+                      fontWeight: isSelected ? 600 : 400,
+                      cursor: isPending ? "not-allowed" : "pointer",
+                      textTransform: "capitalize",
+                      transition: "all 150ms ease",
+                    }}
+                  >
+                    {d}
+                  </button>
+                );
+              })}
+            </div>
             <button
               onClick={handleStart}
               disabled={isPending}
@@ -444,16 +493,16 @@ export function ConceptView({
                 width: "100%",
                 maxWidth: 320,
                 height: 44,
-                background: "#10b981",
+                background: "#6366f1",
                 color: "white",
-                border: "1px solid rgba(16,185,129,0.5)",
+                border: "1px solid rgba(99,102,241,0.5)",
                 borderRadius: "var(--radius)",
                 fontSize: 15,
                 fontWeight: 500,
                 letterSpacing: "-0.01em",
                 cursor: isPending ? "not-allowed" : "pointer",
                 opacity: isPending ? 0.6 : 1,
-                boxShadow: "0 0 20px rgba(16,185,129,0.3)",
+                boxShadow: "0 0 20px rgba(99,102,241,0.3)",
                 transition: "box-shadow 150ms ease",
               }}
             >
@@ -484,13 +533,13 @@ export function ConceptView({
             style={{
               background: "rgba(255,255,255,0.02)",
               border: "1px solid rgba(255,255,255,0.06)",
-              borderLeft: "2px solid #10b981",
+              borderLeft: "2px solid #6366f1",
               borderRadius: 12,
               padding: "20px 20px 20px 18px",
               marginBottom: 20,
               backdropFilter: "blur(12px)",
               WebkitBackdropFilter: "blur(12px)",
-              boxShadow: "-2px 0 8px rgba(16,185,129,0.2)",
+              boxShadow: "-2px 0 8px rgba(99,102,241,0.2)",
             }}
           >
             <ActivityCard activity={currentActivity} answers={answers} onAnswer={handleAnswer} />
@@ -521,9 +570,9 @@ export function ConceptView({
                 onClick={handleSubmit}
                 disabled={isPending}
                 style={{
-                  background: "#10b981",
+                  background: "#6366f1",
                   color: "white",
-                  border: "1px solid rgba(16,185,129,0.5)",
+                  border: "1px solid rgba(99,102,241,0.5)",
                   borderRadius: "var(--radius)",
                   padding: "8px 20px",
                   fontSize: 14,
@@ -531,7 +580,7 @@ export function ConceptView({
                   letterSpacing: "-0.01em",
                   cursor: isPending ? "not-allowed" : "pointer",
                   opacity: isPending ? 0.6 : 1,
-                  boxShadow: "0 0 20px rgba(16,185,129,0.3)",
+                  boxShadow: "0 0 20px rgba(99,102,241,0.3)",
                   transition: "box-shadow 150ms ease",
                 }}
               >
@@ -560,10 +609,10 @@ export function ConceptView({
                 fontWeight: 700,
                 lineHeight: 1,
                 letterSpacing: "-0.03em",
-                color: results.score >= 0.6 ? "#4ade80" : "#f87171",
+                color: results.score >= 0.6 ? "#818cf8" : "#f87171",
                 textShadow:
                   results.score >= 0.6
-                    ? "0 0 30px rgba(34,197,94,0.5)"
+                    ? "0 0 30px rgba(99,102,241,0.5)"
                     : "0 0 30px rgba(239,68,68,0.5)",
               }}
             >
@@ -676,12 +725,12 @@ export function ConceptView({
               style={{
                 display: "inline-flex",
                 alignItems: "center",
-                background: "rgba(16,185,129,0.08)",
-                border: "1px solid rgba(16,185,129,0.2)",
+                background: "rgba(99,102,241,0.08)",
+                border: "1px solid rgba(99,102,241,0.2)",
                 borderRadius: 9999,
                 padding: "4px 12px",
                 fontSize: 12,
-                color: "#10b981",
+                color: "#818cf8",
               }}
             >
               Next review:{" "}

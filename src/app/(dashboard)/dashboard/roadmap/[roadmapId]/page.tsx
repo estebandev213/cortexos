@@ -7,16 +7,16 @@ import { MasteryBadge } from "@/components/ui/MasteryBadge";
 type MasteryLevel = "unseen" | "learning" | "reviewing" | "mastered";
 
 const masteryBorderColor: Record<MasteryLevel, string> = {
-  unseen: "rgba(255,255,255,0.1)",
+  unseen: "rgba(255,255,255,0.15)",
   learning: "#f59e0b",
-  reviewing: "#10b981",
+  reviewing: "#6366f1",
   mastered: "#22c55e",
 };
 
 const masteryGlowColor: Record<MasteryLevel, string> = {
   unseen: "rgba(255,255,255,0)",
   learning: "rgba(245,158,11,0.3)",
-  reviewing: "rgba(16,185,129,0.3)",
+  reviewing: "rgba(99,102,241,0.3)",
   mastered: "rgba(34,197,94,0.3)",
 };
 
@@ -106,12 +106,12 @@ export default async function RoadmapPage({ params }: { params: Promise<{ roadma
           </span>
           <span>{overallPct}%</span>
         </div>
-        <div style={{ height: 3, background: "rgba(255,255,255,0.06)", borderRadius: 9999 }}>
+        <div style={{ height: 6, background: "rgba(255,255,255,0.06)", borderRadius: 9999 }}>
           <div
             style={{
               height: "100%",
               width: `${overallPct}%`,
-              background: "linear-gradient(90deg, #10b981, #34d399)",
+              background: "linear-gradient(90deg, #6366f1, #818cf8)",
               borderRadius: 9999,
             }}
           />
@@ -202,7 +202,7 @@ export default async function RoadmapPage({ params }: { params: Promise<{ roadma
                   >
                     <span
                       style={{
-                        background: "#10b981",
+                        background: "#6366f1",
                         color: "white",
                         borderRadius: 6,
                         padding: "4px 10px",
@@ -211,8 +211,8 @@ export default async function RoadmapPage({ params }: { params: Promise<{ roadma
                         cursor: "pointer",
                         display: "inline-block",
                         whiteSpace: "nowrap",
-                        border: "1px solid rgba(16,185,129,0.5)",
-                        boxShadow: "0 0 16px rgba(16,185,129,0.25)",
+                        border: "1px solid rgba(99,102,241,0.5)",
+                        boxShadow: "0 0 16px rgba(99,102,241,0.25)",
                       }}
                     >
                       Start recall
