@@ -1,56 +1,129 @@
-﻿# CortexOS
+<p align="center">
+  <img src="public/logo.png" alt="CortexOS Logo" width="120" />
+</p>
 
-> AI learning operating system for high-performance students and ambitious autodidacts.
+# CortexOS
 
-CortexOS turns study time into measurable capability. The product reduces cognitive overload, enforces active recall, and makes progress visible combining personalized roadmaps, AI-generated recall checks, and spaced repetition into a single execution system.
+> The single place for all your learning material. Upload anything — AI organizes it, teaches it back to you, and makes sure you remember it.
+
+**Understand any concept in 3 minutes. Remember it for life.**
+
+CortexOS is the combination of Notion (store), Anki (practice), ChatGPT (retrieve), and Google Drive (organize) — fully connected, built entirely around your own material.
+
+---
+
+## What It Does
+
+| Step         | What happens                                                  |
+| ------------ | ------------------------------------------------------------- |
+| **Upload**   | Any material — PDF, URL, text, or video                       |
+| **Learn**    | AI generates structured notes and a concept roadmap           |
+| **Practice** | Active recall sessions — varied, game-like, science-based     |
+| **Retrieve** | Chat with your material; search anything you've ever uploaded |
+
+The key differentiator: **everything is built from your own material.** Not generic content. Not pre-made flashcards. Your textbook. Your professor's slides. Your saved articles.
+
+---
 
 ## Tech Stack
 
-| Layer                | Technology                               |
-| -------------------- | ---------------------------------------- |
-| Framework            | Next.js 16 (App Router)                  |
-| Language             | TypeScript (strict)                      |
-| Database             | PostgreSQL 16                            |
-| ORM                  | Drizzle ORM                              |
-| Auth                 | Supabase Auth                            |
-| AI                   | Vercel AI SDK (Gemini 2.0 Flash, Ollama) |
-| Styling              | Tailwind CSS v4 + shadcn/ui              |
-| Server State         | TanStack Query                           |
-| Client State         | Zustand                                  |
-| Validation           | Zod                                      |
-| Payments             | Stripe                                   |
-| Analytics            | PostHog                                  |
-| Monitoring           | Sentry                                   |
-| Local Infrastructure | Docker Compose                           |
-| Deployment           | Vercel (MVP), AWS ECS Fargate (planned)  |
+| Layer         | Technology                           | Rationale                               |
+| ------------- | ------------------------------------ | --------------------------------------- |
+| Framework     | Next.js 16 (App Router)              | Server Actions, RSC, streaming          |
+| Language      | TypeScript (strict)                  | Type safety across all layers           |
+| Database      | PostgreSQL 16 via Supabase           | Managed, pgvector-ready                 |
+| ORM           | Drizzle ORM                          | Type-safe, migration-based, SQL-close   |
+| Auth          | Supabase Auth                        | Email + Google OAuth, SSR-compatible    |
+| AI            | Vercel AI SDK + Groq (llama-3.3-70b) | Provider-agnostic, structured output    |
+| Vector Search | pgvector                             | RAG over user content                   |
+| Styling       | Tailwind CSS v4 + shadcn/ui          | Utility-first, accessible components    |
+| Validation    | Zod                                  | Schema validation at every boundary     |
+| Payments      | Stripe                               | Subscriptions, webhooks, feature gates  |
+| Storage       | Supabase Storage                     | PDF and file uploads                    |
+| Deployment    | Vercel                               | Edge-deployed, CI/CD via GitHub Actions |
 
-See [`docs/adr/0001-stack-selection.md`](./docs/adr/0001-stack-selection.md) for the full rationale.
+See [`docs/adr/`](./docs/adr/) for full architectural rationale.
+
+---
 
 ## Architecture
 
-Clean architecture layering separates concerns:
+Clean architecture with strict layer separation:
 
-```md
+```
 src/
-├── app/ Next.js App Router (presentation)
-├── components/ React components (UI)
-├── server/ Server-only code (actions, services, repositories)
-├── domain/ Pure business logic (no I/O, no framework)
-├── lib/ External integrations (db, ai, auth, payments)
-├── hooks/ Client-side React hooks
-├── stores/ Zustand client state
-├── types/ Shared TypeScript types
-└── config/ Environment and constants
+├── app/                    # Next.js App Router (presentation only)
+├── components/             # React components (ui/, features/, layouts/)
+├── server/
+│   ├── actions/            # Server Actions (entry points, thin)
+│   └── services/           # Business logic (AI, import, recall)
+├── domain/
+│   └── services/           # Pure domain logic (SM-2, scoring)
+├── lib/
+│   ├── db/                 # Drizzle client + schema + migrations
+│   ├── ai/                 # AI provider + prompts + schemas
+│   ├── auth/               # Supabase SSR auth helpers
+│   ├── stripe/             # Stripe client
+│   └── storage/            # Supabase Storage helpers
+├── types/                  # Shared TypeScript types
+└── config/                 # Constants and feature flags
 ```
 
-Each layer has a documented purpose. See the `README.md` inside `src/server/`, `src/domain/`, `src/lib/`, and `src/components/`.
+**Rule:** Higher layers depend on lower. Domain has zero framework imports. AI provider is swappable via one file (`src/lib/ai/index.ts`).
+
+---
+
+## Database Schema
+
+7 core entities with full referential integrity:
+
+```
+users → subjects → roadmaps → concepts
+                            ↓
+                     knowledge_states (SM-2 state per user per concept)
+                     recall_sessions  (activity history)
+                     imports          (raw material + vectors)
+```
+
+pgvector extension enabled for semantic search over imported content.
+
+---
+
+## Current Status
+
+### Built and Deployed ✅
+
+| Feature                         | Status |
+| ------------------------------- | ------ |
+| Auth (email + Google OAuth)     | ✅     |
+| 3-step onboarding flow          | ✅     |
+| Content import (PDF, text, URL) | ✅     |
+| AI roadmap generation           | ✅     |
+| Concept explanations            | ✅     |
+| Active recall sessions (basic)  | ✅     |
+| SM-2 spaced repetition          | ✅     |
+| Dashboard with stats + streak   | ✅     |
+| Stripe subscriptions (Free/Pro) | ✅     |
+| CI/CD via GitHub Actions        | ✅     |
+
+### In Progress 🔨
+
+| Feature                                                              | Phase   |
+| -------------------------------------------------------------------- | ------- |
+| Recall engine overhaul (4 activity types, 8-12 questions, game-like) | Phase 1 |
+| AI Notes (structured notes auto-generated per import)                | Phase 2 |
+| RAG chat (ask AI questions answered from your own content)           | Phase 3 |
+| Material library + full-text search                                  | Phase 4 |
+| OS-style UI (iPad home screen, Explorer, roadmap tree)               | Phase 5 |
+
+---
 
 ## Local Development
 
 ### Prerequisites
 
 - Node.js 20 LTS
-- Docker Desktop
+- Docker Desktop (Redis only — PostgreSQL is Supabase-managed)
 - Git
 
 ### Setup
@@ -61,33 +134,36 @@ git clone git@github.com:estebandev213/cortexos.git
 cd cortexos
 npm install
 
-# 2. Set up environment variables
+# 2. Environment variables
 cp .env.example .env.local
-# Edit .env.local with your local values
+# Fill in: DATABASE_URL, Supabase keys, GROQ_API_KEY, Stripe keys
 
-# 3. Start infrastructure (PostgreSQL + Redis)
+# 3. Start Redis (only local infra needed)
 docker compose -f docker/docker-compose.yml up -d
 
-# 4. Start the dev server
+# 4. Dev server
 npm run dev
 ```
-
-The app runs at `http://localhost:3000`.
 
 ### Quality Gates
 
 ```bash
-npm run typecheck    # TypeScript validation
-npm run lint         # ESLint
-npm run format       # Prettier formatting
+npm run typecheck     # TypeScript
+npm run lint          # ESLint
+npm run format:check  # Prettier
 ```
 
-All three run automatically on every commit via Husky pre-commit hooks.
+All three run automatically on every commit (Husky) and on every PR (GitHub Actions).
 
-## Project Status
+---
 
-This is a portfolio project being built in public.
-Follow along via the commit history and the ADRs in [`docs/adr/`](./docs/adr/).
+## ADRs (Architecture Decision Records)
+
+| ADR                                            | Decision                  |
+| ---------------------------------------------- | ------------------------- |
+| [ADR-0001](./docs/adr/0001-stack-selection.md) | Stack selection rationale |
+
+---
 
 ## License
 
