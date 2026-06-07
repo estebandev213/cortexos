@@ -1,10 +1,10 @@
 "use server";
 
-import { eq, and, inArray } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { createClient } from "@/lib/auth/server";
 import { db } from "@/lib/db";
-import { importChunksTable, importsTable, subjectsTable } from "@/lib/db/schema";
-import { answerFromContent } from "@/lib/ai/rag";
+import { importsTable, subjectsTable } from "@/lib/db/schema";
+import { answerFromContent, findRelevantChunks } from "@/lib/ai/rag";
 
 export interface SubjectOption {
   id: string;
@@ -55,13 +55,8 @@ export async function askQuestion(params: {
     let chunks: string[] = [];
 
     if (importId) {
-      // Scope to a single import
       const [importRow] = await db
-        .select({
-          id: importsTable.id,
-          fileName: importsTable.fileName,
-          subjectId: importsTable.subjectId,
-        })
+        .select({ fileName: importsTable.fileName })
         .from(importsTable)
         .where(and(eq(importsTable.id, importId), eq(importsTable.userId, user.id)));
 
@@ -69,15 +64,8 @@ export async function askQuestion(params: {
 
       subjectContext = importRow.fileName ?? "your document";
 
-      const rows = await db
-        .select({ content: importChunksTable.content })
-        .from(importChunksTable)
-        .where(and(eq(importChunksTable.importId, importId), eq(importChunksTable.userId, user.id)))
-        .orderBy(importChunksTable.chunkIndex);
-
-      chunks = rows.map((r) => r.content);
+      chunks = await findRelevantChunks({ query: question, userId: user.id, importId });
     } else if (subjectId) {
-      // Scope to all imports under a subject
       const [subject] = await db
         .select({ title: subjectsTable.title })
         .from(subjectsTable)
@@ -87,35 +75,7 @@ export async function askQuestion(params: {
 
       subjectContext = subject.title;
 
-      const subjectImports = await db
-        .select({ id: importsTable.id })
-        .from(importsTable)
-        .where(
-          and(
-            eq(importsTable.subjectId, subjectId),
-            eq(importsTable.userId, user.id),
-            eq(importsTable.status, "completed"),
-          ),
-        );
-
-      if (subjectImports.length === 0) {
-        return { success: false, error: "No completed imports found for this subject" };
-      }
-
-      const importIds = subjectImports.map((i) => i.id);
-
-      const rows = await db
-        .select({ content: importChunksTable.content })
-        .from(importChunksTable)
-        .where(
-          and(
-            inArray(importChunksTable.importId, importIds),
-            eq(importChunksTable.userId, user.id),
-          ),
-        )
-        .orderBy(importChunksTable.importId, importChunksTable.chunkIndex);
-
-      chunks = rows.map((r) => r.content);
+      chunks = await findRelevantChunks({ query: question, userId: user.id });
     } else {
       return { success: false, error: "Either subjectId or importId is required" };
     }

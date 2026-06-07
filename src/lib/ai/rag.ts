@@ -1,5 +1,9 @@
 import { generateText } from "ai";
 import { geminiFlash } from "@/lib/ai/index";
+import { eq, and, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { importChunksTable } from "@/lib/db/schema";
+import { embedQuery } from "@/lib/ai/embeddings";
 
 type Confidence = "high" | "medium" | "low";
 
@@ -26,6 +30,31 @@ function parseRagResponse(raw: string): RagAnswer {
     }
   }
   return { answer: raw.trim(), confidence: "low" };
+}
+
+export async function findRelevantChunks(params: {
+  query: string;
+  userId: string;
+  importId?: string;
+  limit?: number;
+}): Promise<string[]> {
+  const { query, userId, importId, limit = 5 } = params;
+
+  const queryEmbedding = await embedQuery(query);
+  const vectorLiteral = `[${queryEmbedding.join(",")}]`;
+
+  const conditions = importId
+    ? and(eq(importChunksTable.userId, userId), eq(importChunksTable.importId, importId))
+    : eq(importChunksTable.userId, userId);
+
+  const rows = await db
+    .select({ content: importChunksTable.content })
+    .from(importChunksTable)
+    .where(conditions)
+    .orderBy(sql`${importChunksTable.embedding} <=> ${vectorLiteral}::vector`)
+    .limit(limit);
+
+  return rows.map((r) => r.content);
 }
 
 export async function answerFromContent(params: {

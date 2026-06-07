@@ -126,6 +126,18 @@ Model: `llama-3.3-70b-versatile` with `structuredOutputs: false` (required for G
 
 ---
 
+## Embedding Provider
+
+**Cohere** is used for text embeddings (RAG chunk indexing and search).
+
+- Package: `@ai-sdk/cohere`
+- Model: `embed-multilingual-v3.0`
+- Dimensions: 1024
+- Env var: `COHERE_API_KEY` (server-only)
+- Used in: `src/lib/ai/embeddings.ts`
+
+---
+
 ## Environment Variables
 
 All env vars use bracket notation: `process.env["VAR_NAME"]`

@@ -1,0 +1,1 @@
+ALTER TABLE "import_chunks" ADD COLUMN "embedding" vector(1024);
