@@ -153,7 +153,7 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
           onChange={(e) => setSubjectId(e.target.value)}
           disabled={isPending}
           style={{ ...inputStyle, cursor: isPending ? "not-allowed" : "pointer" }}
-          onFocus={(e) => (e.target.style.borderColor = "rgba(16,185,129,0.5)")}
+          onFocus={(e) => (e.target.style.borderColor = "rgba(99,102,241,0.5)")}
           onBlur={(e) => (e.target.style.borderColor = "rgba(255,255,255,0.08)")}
         >
           {subjects.map((s) => (
@@ -176,7 +176,7 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
               disabled={isPending}
               autoFocus
               style={{ ...inputStyle }}
-              onFocus={(e) => (e.target.style.borderColor = "rgba(16,185,129,0.5)")}
+              onFocus={(e) => (e.target.style.borderColor = "rgba(99,102,241,0.5)")}
               onBlur={(e) => (e.target.style.borderColor = "rgba(255,255,255,0.08)")}
             />
           </div>
@@ -248,14 +248,14 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 12,
-                border: `1px dashed ${isDragging ? "rgba(16,185,129,0.6)" : "rgba(16,185,129,0.3)"}`,
+                border: `1px dashed ${isDragging ? "rgba(99,102,241,0.6)" : "rgba(99,102,241,0.3)"}`,
                 borderRadius: "var(--radius)",
                 padding: "40px 24px",
-                background: isDragging ? "rgba(16,185,129,0.08)" : "rgba(16,185,129,0.04)",
+                background: isDragging ? "rgba(99,102,241,0.08)" : "rgba(99,102,241,0.04)",
                 cursor: "pointer",
                 transition: "border-color 200ms ease, background 200ms ease",
                 textAlign: "center",
-                boxShadow: isDragging ? "inset 0 0 30px rgba(16,185,129,0.05)" : "none",
+                boxShadow: isDragging ? "inset 0 0 30px rgba(99,102,241,0.05)" : "none",
               }}
               onDragOver={(e) => {
                 e.preventDefault();
@@ -274,7 +274,7 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
                 </>
               ) : (
                 <>
-                  <UploadCloud size={32} style={{ color: "rgba(16,185,129,0.6)" }} />
+                  <UploadCloud size={32} style={{ color: "rgba(99,102,241,0.6)" }} />
                   <p style={{ fontSize: 14, color: "var(--text-muted)" }}>
                     Drag and drop a PDF, or click to browse
                   </p>
@@ -321,7 +321,7 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
                   setError(null);
                 }}
                 disabled={isPending}
-                onFocus={(e) => (e.target.style.borderColor = "rgba(16,185,129,0.5)")}
+                onFocus={(e) => (e.target.style.borderColor = "rgba(99,102,241,0.5)")}
                 onBlur={(e) => (e.target.style.borderColor = "rgba(255,255,255,0.08)")}
               />
               <p
@@ -349,7 +349,7 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
               }}
               disabled={isPending}
               style={{ ...inputStyle }}
-              onFocus={(e) => (e.target.style.borderColor = "rgba(16,185,129,0.5)")}
+              onFocus={(e) => (e.target.style.borderColor = "rgba(99,102,241,0.5)")}
               onBlur={(e) => (e.target.style.borderColor = "rgba(255,255,255,0.08)")}
             />
           )}
@@ -359,8 +359,8 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
       {limitReached && (
         <div
           style={{
-            border: "1px solid rgba(16,185,129,0.25)",
-            background: "rgba(16,185,129,0.06)",
+            border: "1px solid rgba(99,102,241,0.25)",
+            background: "rgba(99,102,241,0.06)",
             borderRadius: "var(--radius)",
             padding: "16px 18px",
           }}
@@ -387,12 +387,12 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
               height: 36,
               padding: "0 16px",
               borderRadius: 8,
-              background: "linear-gradient(135deg, #10b981, #059669)",
+              background: "#6366f1",
               color: "white",
               fontSize: 13,
               fontWeight: 500,
               textDecoration: "none",
-              boxShadow: "0 0 16px rgba(16,185,129,0.3)",
+              boxShadow: "0 0 16px rgba(99,102,241,0.3)",
             }}
           >
             Upgrade Now <ArrowRight size={14} />
@@ -425,7 +425,7 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
             gap: 12,
           }}
         >
-          <Loader2 size={16} className="animate-spin" style={{ color: "#10b981", flexShrink: 0 }} />
+          <Loader2 size={16} className="animate-spin" style={{ color: "#6366f1", flexShrink: 0 }} />
           <div>
             <p style={{ fontSize: 13, fontWeight: 500, color: "white" }}>{currentStep}</p>
             <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
@@ -442,7 +442,7 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
                         : i < stepIndex
                           ? "#4ade80"
                           : i === stepIndex
-                            ? "linear-gradient(90deg, #10b981, #10b981)"
+                            ? "linear-gradient(90deg, #6366f1, #818cf8)"
                             : "rgba(255,255,255,0.06)",
                     transition: "background 200ms ease",
                   }}
@@ -460,9 +460,9 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
         style={{
           width: "100%",
           height: 44,
-          background: "#10b981",
+          background: "#6366f1",
           color: "white",
-          border: "1px solid rgba(16,185,129,0.5)",
+          border: "1px solid rgba(99,102,241,0.5)",
           borderRadius: "var(--radius)",
           fontSize: 15,
           fontWeight: 500,
@@ -473,7 +473,7 @@ export function ImportForm({ subjects }: { subjects: Subject[] }) {
           alignItems: "center",
           justifyContent: "center",
           gap: 8,
-          boxShadow: "0 0 20px rgba(16,185,129,0.3)",
+          boxShadow: "0 0 20px rgba(99,102,241,0.3)",
           transition: "box-shadow 150ms ease",
         }}
       >

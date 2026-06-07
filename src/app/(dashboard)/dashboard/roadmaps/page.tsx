@@ -50,7 +50,7 @@ export default async function RoadmapsPage() {
         <Link href="/dashboard/import" style={{ textDecoration: "none" }}>
           <span
             style={{
-              background: "#10b981",
+              background: "#6366f1",
               color: "white",
               borderRadius: 8,
               padding: "9px 16px",
@@ -58,8 +58,8 @@ export default async function RoadmapsPage() {
               fontWeight: 500,
               cursor: "pointer",
               display: "inline-block",
-              border: "1px solid rgba(16,185,129,0.5)",
-              boxShadow: "0 0 20px rgba(16,185,129,0.3)",
+              border: "1px solid rgba(99,102,241,0.5)",
+              boxShadow: "0 0 20px rgba(99,102,241,0.3)",
               letterSpacing: "-0.01em",
             }}
           >

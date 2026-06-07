@@ -7,10 +7,7 @@ import { usePathname } from "next/navigation";
 import {
   Home,
   BookOpen,
-  GraduationCap,
   Zap,
-  Trophy,
-  Calendar,
   MessageSquare,
   Library,
   ChevronDown,
@@ -29,10 +26,7 @@ type NavItem = {
 const navItems: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: Home, exact: true },
   { href: "/dashboard/roadmaps", label: "My Roadmaps", icon: BookOpen },
-  { href: "/dashboard/courses", label: "Courses", icon: GraduationCap },
   { href: "/dashboard/review", label: "Sessions", icon: Zap },
-  { href: "/dashboard/achievements", label: "Achievements", icon: Trophy },
-  { href: "/dashboard/calendar", label: "Calendar", icon: Calendar },
   { href: "/dashboard/chat", label: "Chat", icon: MessageSquare },
   { href: "/library", label: "My Library", icon: Library },
 ];

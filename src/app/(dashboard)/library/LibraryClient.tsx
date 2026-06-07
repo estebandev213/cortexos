@@ -35,10 +35,10 @@ function getSourceColor(sourceType: string): { color: string; bg: string; border
 
 function getStatusMeta(status: string): { label: string; color: string; bg: string } {
   if (status === "completed")
-    return { label: "Ready", color: "#10b981", bg: "rgba(16,185,129,0.1)" };
+    return { label: "Ready", color: "#818cf8", bg: "rgba(99,102,241,0.12)" };
   if (status === "processing")
-    return { label: "Processing", color: "#fbbf24", bg: "rgba(245,158,11,0.1)" };
-  if (status === "failed") return { label: "Failed", color: "#f87171", bg: "rgba(239,68,68,0.1)" };
+    return { label: "Processing", color: "#fbbf24", bg: "rgba(245,158,11,0.12)" };
+  if (status === "failed") return { label: "Failed", color: "#f87171", bg: "rgba(239,68,68,0.12)" };
   return { label: "Pending", color: "rgba(255,255,255,0.4)", bg: "rgba(255,255,255,0.05)" };
 }
 
@@ -50,7 +50,7 @@ function formatDate(date: Date): string {
   }).format(new Date(date));
 }
 
-function truncateContent(content: string | null, max = 120): string {
+function truncateContent(content: string | null, max = 80): string {
   if (!content) return "";
   const stripped = content.replace(/\s+/g, " ").trim();
   return stripped.length > max ? stripped.slice(0, max) + "…" : stripped;
@@ -85,12 +85,13 @@ function ImportCard({
         if (item.roadmapId) router.push(`/dashboard/roadmap/${item.roadmapId}`);
       }}
       style={{
-        padding: "18px 20px",
+        padding: "14px 16px",
         display: "flex",
         flexDirection: "column",
-        gap: 12,
+        gap: 10,
         background: hovered ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.04)",
         border: `1px solid ${hovered ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.07)"}`,
+        borderLeft: "3px solid #6366f1",
         borderRadius: 12,
         transition: "background 150ms ease, border-color 150ms ease",
         position: "relative",
@@ -427,7 +428,7 @@ export function LibraryClient({ imports, subjects, totalCount }: Props) {
               boxSizing: "border-box",
             }}
             onFocus={(e) => {
-              e.currentTarget.style.borderColor = "rgba(16,185,129,0.5)";
+              e.currentTarget.style.borderColor = "rgba(99,102,241,0.5)";
             }}
             onBlur={(e) => {
               e.currentTarget.style.borderColor = "rgba(255,255,255,0.1)";
@@ -443,8 +444,8 @@ export function LibraryClient({ imports, subjects, totalCount }: Props) {
                 width: 14,
                 height: 14,
                 borderRadius: "50%",
-                border: "2px solid rgba(16,185,129,0.3)",
-                borderTopColor: "#10b981",
+                border: "2px solid rgba(99,102,241,0.3)",
+                borderTopColor: "#6366f1",
                 animation: "spin 0.6s linear infinite",
               }}
             />
@@ -463,9 +464,9 @@ export function LibraryClient({ imports, subjects, totalCount }: Props) {
                   height: 30,
                   padding: "0 12px",
                   borderRadius: 20,
-                  border: `1px solid ${active ? "rgba(16,185,129,0.5)" : "rgba(255,255,255,0.1)"}`,
-                  background: active ? "rgba(16,185,129,0.12)" : "transparent",
-                  color: active ? "#10b981" : "rgba(255,255,255,0.45)",
+                  border: `1px solid ${active ? "rgba(99,102,241,0.5)" : "rgba(255,255,255,0.1)"}`,
+                  background: active ? "#6366f1" : "transparent",
+                  color: active ? "white" : "rgba(255,255,255,0.45)",
                   fontSize: 12,
                   fontWeight: active ? 600 : 400,
                   cursor: "pointer",
@@ -491,9 +492,9 @@ export function LibraryClient({ imports, subjects, totalCount }: Props) {
                       height: 30,
                       padding: "0 12px",
                       borderRadius: 20,
-                      border: `1px solid ${active ? "rgba(139,92,246,0.5)" : "rgba(255,255,255,0.1)"}`,
-                      background: active ? "rgba(139,92,246,0.12)" : "transparent",
-                      color: active ? "#a78bfa" : "rgba(255,255,255,0.45)",
+                      border: `1px solid ${active ? "rgba(99,102,241,0.5)" : "rgba(255,255,255,0.1)"}`,
+                      background: active ? "#6366f1" : "transparent",
+                      color: active ? "white" : "rgba(255,255,255,0.45)",
                       fontSize: 12,
                       fontWeight: active ? 600 : 400,
                       cursor: "pointer",
