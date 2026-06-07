@@ -7,6 +7,7 @@ import { importsTable, subjectsTable, usersTable } from "@/lib/db/schema";
 import { canImport } from "@/lib/auth/permissions";
 
 import { extractFromText, extractFromUrl, extractFromPdf } from "@/lib/import/extractors";
+import { generateNotesAction } from "@/server/actions/notes";
 
 export async function processImport(
   importId: string,
@@ -68,6 +69,10 @@ export async function processImport(
       .update(importsTable)
       .set({ rawContent: extractedText, status: "completed" })
       .where(eq(importsTable.id, importId));
+
+    void generateNotesAction(importId).catch((err) =>
+      console.error("[processImport] notes generation failed", err),
+    );
 
     return { success: true };
   } catch (err) {

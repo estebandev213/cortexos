@@ -37,19 +37,43 @@ export default async function RoadmapPage({ params }: { params: Promise<{ roadma
 
   return (
     <div>
-      <Link
-        href="/dashboard/roadmaps"
+      <div
         style={{
-          fontSize: 13,
-          color: "var(--text-faint)",
-          textDecoration: "none",
-          display: "inline-block",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
           marginBottom: 24,
-          transition: "color 150ms ease",
         }}
       >
-        ← Roadmaps
-      </Link>
+        <Link
+          href="/dashboard/roadmaps"
+          style={{
+            fontSize: 13,
+            color: "var(--text-faint)",
+            textDecoration: "none",
+            transition: "color 150ms ease",
+          }}
+        >
+          ← Roadmaps
+        </Link>
+        {roadmap.importId && (
+          <Link
+            href={`/dashboard/import/${roadmap.importId}/notes`}
+            style={{
+              fontSize: 13,
+              fontWeight: 500,
+              color: "#818cf8",
+              textDecoration: "none",
+              background: "rgba(99,102,241,0.08)",
+              border: "1px solid rgba(99,102,241,0.2)",
+              borderRadius: 6,
+              padding: "5px 12px",
+            }}
+          >
+            AI Notes
+          </Link>
+        )}
+      </div>
 
       <h1
         style={{

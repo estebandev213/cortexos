@@ -64,3 +64,21 @@ export const roadmapSchema = z.object({
 });
 
 export type RoadmapOutput = z.infer<typeof roadmapSchema>;
+
+export const keyConceptSchema = z.object({
+  term: z.string(),
+  definition: z.string(),
+  example: z.string(),
+});
+
+// Constraints intentionally omitted — Groq rejects minItems/maxItems/minLength
+// annotations at validation time. Quantity is enforced via the prompt instead.
+export const notesOutputSchema = z.object({
+  summary: z.string(),
+  keyConcepts: z.array(keyConceptSchema),
+  examples: z.array(z.string()),
+  mnemonics: z.array(z.string()),
+});
+
+export type NotesOutput = z.infer<typeof notesOutputSchema>;
+export type KeyConcept = z.infer<typeof keyConceptSchema>;
