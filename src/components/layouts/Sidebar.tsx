@@ -11,6 +11,7 @@ import {
   Zap,
   Trophy,
   Calendar,
+  MessageSquare,
   ChevronDown,
   ChevronRight,
   Crown,
@@ -31,6 +32,7 @@ const navItems: NavItem[] = [
   { href: "/dashboard/review", label: "Sessions", icon: Zap },
   { href: "/dashboard/achievements", label: "Achievements", icon: Trophy },
   { href: "/dashboard/calendar", label: "Calendar", icon: Calendar },
+  { href: "/dashboard/chat", label: "Chat", icon: MessageSquare },
 ];
 
 function NavLink({

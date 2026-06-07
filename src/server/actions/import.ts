@@ -8,6 +8,7 @@ import { canImport } from "@/lib/auth/permissions";
 
 import { extractFromText, extractFromUrl, extractFromPdf } from "@/lib/import/extractors";
 import { generateNotesAction } from "@/server/actions/notes";
+import { createChunksForImport } from "@/server/actions/chunks";
 
 export async function processImport(
   importId: string,
@@ -72,6 +73,10 @@ export async function processImport(
 
     void generateNotesAction(importId).catch((err) =>
       console.error("[processImport] notes generation failed", err),
+    );
+
+    void createChunksForImport(importId).catch((err) =>
+      console.error("[processImport] chunk creation failed", err),
     );
 
     return { success: true };
