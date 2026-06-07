@@ -1,5 +1,55 @@
 import { z } from "zod";
 
+export const mcqActivitySchema = z.object({
+  id: z.string(),
+  type: z.literal("mcq"),
+  question: z.string(),
+  options: z.tuple([z.string(), z.string(), z.string(), z.string()]),
+  correctIndex: z.number().int().min(0).max(3),
+  explanation: z.string(),
+});
+
+export const matchingActivitySchema = z.object({
+  id: z.string(),
+  type: z.literal("matching"),
+  instruction: z.string(),
+  pairs: z
+    .array(z.object({ term: z.string(), definition: z.string() }))
+    .min(3)
+    .max(5),
+  explanation: z.string(),
+});
+
+export const fillBlankActivitySchema = z.object({
+  id: z.string(),
+  type: z.literal("fill_blank"),
+  sentence: z.string(),
+  answer: z.string(),
+  explanation: z.string(),
+});
+
+export const trueFalseActivitySchema = z.object({
+  id: z.string(),
+  type: z.literal("true_false"),
+  statement: z.string(),
+  isTrue: z.boolean(),
+  explanation: z.string(),
+});
+
+export const activitySchema = z.discriminatedUnion("type", [
+  mcqActivitySchema,
+  matchingActivitySchema,
+  fillBlankActivitySchema,
+  trueFalseActivitySchema,
+]);
+
+export const sessionActivitiesSchema = z.object({
+  activities: z.array(activitySchema).min(6).max(12),
+});
+
+export type Activity = z.infer<typeof activitySchema>;
+export type SessionActivities = z.infer<typeof sessionActivitiesSchema>;
+
 export const conceptSchema = z.object({
   title: z.string().min(3).max(100),
   explanation: z.string().min(50).max(1000),

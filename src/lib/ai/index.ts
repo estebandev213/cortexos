@@ -5,3 +5,4 @@ const groq = createGroq({
 });
 
 export const aiModel = groq("llama-3.3-70b-versatile");
+export const geminiFlash = groq("llama-3.3-70b-versatile");

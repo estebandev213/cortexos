@@ -12,11 +12,8 @@ import {
   type KnowledgeState,
 } from "@/lib/db/schema";
 import { calculateNextReview } from "@/domain/services/sm2";
-import { generateQuestions, evaluateAnswers } from "@/lib/ai/recall";
-import type { questionSchema } from "@/lib/ai/recall";
-import type { z } from "zod";
-
-type Question = z.infer<typeof questionSchema>["questions"][number];
+import { generateActivities, evaluateActivities } from "@/lib/ai/recall";
+import type { Activity, Difficulty } from "@/lib/ai/recall";
 
 export async function getConceptDetail(conceptId: string): Promise<{
   concept: Concept;
@@ -47,10 +44,13 @@ export async function getConceptDetail(conceptId: string): Promise<{
   return { concept: row.concept, knowledgeState: knowledgeState ?? null };
 }
 
-export async function startRecallSession(conceptId: string): Promise<{
+export async function startRecallSession(
+  conceptId: string,
+  difficulty: Difficulty = "medium",
+): Promise<{
   success: boolean;
   sessionId?: string;
-  questions?: Question[];
+  activities?: Activity[];
   error?: string;
 }> {
   try {
@@ -70,21 +70,26 @@ export async function startRecallSession(conceptId: string): Promise<{
     if (!row) return { success: false, error: "Concept not found" };
 
     const { concept } = row;
-    const generated = await generateQuestions({
+    const generated = await generateActivities({
       conceptTitle: concept.title,
       explanation: concept.explanation ?? "",
+      difficulty,
     });
+
+    if (generated.activities.length === 0) {
+      return { success: false, error: "Failed to generate activities" };
+    }
 
     const [session] = await db
       .insert(recallSessionsTable)
       .values({
         userId: user.id,
         conceptId,
-        questions: generated.questions,
+        questions: { difficulty, activities: generated.activities },
       })
       .returning({ id: recallSessionsTable.id });
 
-    return { success: true, sessionId: session!.id, questions: generated.questions };
+    return { success: true, sessionId: session!.id, activities: generated.activities };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     return { success: false, error: message };
@@ -126,10 +131,9 @@ export async function submitRecallSession(
 
     if (!conceptRow) return { success: false, error: "Concept not found" };
 
-    const questions = session.questions as Question[];
-    const evaluation = await evaluateAnswers({
-      conceptTitle: conceptRow.title,
-      questions,
+    const stored = session.questions as { difficulty: string; activities: Activity[] };
+    const evaluation = evaluateActivities({
+      activities: stored.activities,
       answers,
     });
 
