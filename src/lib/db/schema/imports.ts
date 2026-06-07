@@ -1,7 +1,13 @@
-import { pgTable, uuid, text, timestamp, check, index } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, check, index, customType } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { usersTable } from "./users";
 import { subjectsTable } from "./subjects";
+
+const tsvector = customType<{ data: string }>({
+  dataType() {
+    return "tsvector";
+  },
+});
 
 export const importsTable = pgTable(
   "imports",
@@ -21,6 +27,7 @@ export const importsTable = pgTable(
       .notNull()
       .defaultNow()
       .$onUpdate(() => new Date()),
+    searchVector: tsvector("search_vector"),
   },
   (table) => ({
     userIdIdx: index("imports_user_id_idx").on(table.userId),
