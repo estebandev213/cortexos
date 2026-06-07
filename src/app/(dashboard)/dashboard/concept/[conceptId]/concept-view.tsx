@@ -5,14 +5,7 @@ import Link from "next/link";
 import { startRecallSession, submitRecallSession } from "@/server/actions/recall";
 import { MasteryBadge } from "@/components/ui/MasteryBadge";
 import type { Concept, KnowledgeState } from "@/lib/db/schema";
-
-type Question = {
-  id: string;
-  type: "open_ended" | "multiple_choice";
-  question: string;
-  options?: string[];
-  correctAnswer: string;
-};
+import type { Activity } from "@/lib/ai/schemas";
 
 type QuestionFeedback = {
   id: string;
@@ -39,6 +32,246 @@ const ghostBtn = {
   transition: "background 150ms ease, border-color 150ms ease",
 } as const;
 
+function getActivityLabel(activity: Activity): string {
+  switch (activity.type) {
+    case "mcq":
+      return activity.question;
+    case "fill_blank":
+      return activity.sentence;
+    case "true_false":
+      return activity.statement;
+    case "matching":
+      return activity.instruction;
+  }
+}
+
+function isActivityAnswered(activity: Activity, answers: Record<string, string>): boolean {
+  const val = answers[activity.id] ?? "";
+  if (!val.trim()) return false;
+  if (activity.type === "matching") {
+    try {
+      const parsed = JSON.parse(val) as Record<string, string>;
+      return activity.pairs.every((p) => (parsed[p.term] ?? "").trim().length > 0);
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+function ActivityCard({
+  activity,
+  answers,
+  onAnswer,
+}: {
+  activity: Activity;
+  answers: Record<string, string>;
+  onAnswer: (id: string, value: string) => void;
+}) {
+  const current = answers[activity.id] ?? "";
+
+  if (activity.type === "mcq") {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <p style={{ fontSize: 16, fontWeight: 500, color: "white", marginBottom: 8 }}>
+          {activity.question}
+        </p>
+        {activity.options.map((option, i) => {
+          const isSelected = current === String(i);
+          return (
+            <label
+              key={i}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                background: isSelected ? "rgba(16,185,129,0.1)" : "rgba(255,255,255,0.02)",
+                border: isSelected
+                  ? "1px solid rgba(16,185,129,0.4)"
+                  : "1px solid rgba(255,255,255,0.06)",
+                borderRadius: "var(--radius)",
+                padding: "12px 16px",
+                cursor: "pointer",
+                transition: "background 150ms ease, border-color 150ms ease",
+              }}
+            >
+              <input
+                type="radio"
+                name={activity.id}
+                value={String(i)}
+                checked={isSelected}
+                onChange={() => onAnswer(activity.id, String(i))}
+                style={{ display: "none" }}
+              />
+              <span
+                style={{
+                  width: 16,
+                  height: 16,
+                  borderRadius: "50%",
+                  border: isSelected ? "4px solid #10b981" : "1px solid rgba(255,255,255,0.2)",
+                  flexShrink: 0,
+                  background: "transparent",
+                  transition: "border 150ms ease",
+                }}
+              />
+              <span style={{ fontSize: 14, color: "white" }}>{option}</span>
+            </label>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (activity.type === "true_false") {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <p style={{ fontSize: 16, fontWeight: 500, color: "white", marginBottom: 8 }}>
+          {activity.statement}
+        </p>
+        <div style={{ display: "flex", gap: 8 }}>
+          {(["true", "false"] as const).map((val) => {
+            const isSelected = current === val;
+            return (
+              <button
+                key={val}
+                onClick={() => onAnswer(activity.id, val)}
+                style={{
+                  flex: 1,
+                  padding: "12px 16px",
+                  background: isSelected ? "rgba(16,185,129,0.1)" : "rgba(255,255,255,0.02)",
+                  border: isSelected
+                    ? "1px solid rgba(16,185,129,0.4)"
+                    : "1px solid rgba(255,255,255,0.06)",
+                  borderRadius: "var(--radius)",
+                  fontSize: 14,
+                  fontWeight: 500,
+                  color: isSelected ? "#10b981" : "rgba(255,255,255,0.7)",
+                  cursor: "pointer",
+                  textTransform: "capitalize",
+                  transition: "background 150ms ease, border-color 150ms ease, color 150ms ease",
+                }}
+              >
+                {val === "true" ? "True" : "False"}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (activity.type === "fill_blank") {
+    return (
+      <div>
+        <p
+          style={{
+            fontSize: 16,
+            fontWeight: 500,
+            color: "white",
+            marginBottom: 16,
+            lineHeight: 1.6,
+          }}
+        >
+          {activity.sentence}
+        </p>
+        <input
+          type="text"
+          style={{
+            width: "100%",
+            borderRadius: "var(--radius)",
+            border: "1px solid rgba(255,255,255,0.08)",
+            background: "rgba(255,255,255,0.03)",
+            padding: "10px 12px",
+            fontSize: 14,
+            color: "white",
+            outline: "none",
+            boxSizing: "border-box",
+            transition: "border-color 200ms ease",
+          }}
+          placeholder="Fill in the blank…"
+          value={current}
+          onChange={(e) => onAnswer(activity.id, e.target.value)}
+          onFocus={(e) => (e.target.style.borderColor = "rgba(16,185,129,0.5)")}
+          onBlur={(e) => (e.target.style.borderColor = "rgba(255,255,255,0.08)")}
+        />
+      </div>
+    );
+  }
+
+  // matching
+  const userPairs: Record<string, string> = (() => {
+    try {
+      return JSON.parse(current) as Record<string, string>;
+    } catch {
+      return {};
+    }
+  })();
+
+  const definitions = activity.pairs.map((p) => p.definition);
+
+  function handleMatchSelect(term: string, definition: string) {
+    const updated = { ...userPairs, [term]: definition };
+    onAnswer(activity.id, JSON.stringify(updated));
+  }
+
+  return (
+    <div>
+      <p style={{ fontSize: 16, fontWeight: 500, color: "white", marginBottom: 16 }}>
+        {activity.instruction}
+      </p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {activity.pairs.map((pair) => {
+          const selected = userPairs[pair.term] ?? "";
+          return (
+            <div key={pair.term} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <span
+                style={{
+                  flex: 1,
+                  fontSize: 14,
+                  color: "rgba(255,255,255,0.8)",
+                  background: "rgba(255,255,255,0.03)",
+                  border: "1px solid rgba(255,255,255,0.06)",
+                  borderRadius: "var(--radius)",
+                  padding: "8px 12px",
+                }}
+              >
+                {pair.term}
+              </span>
+              <span style={{ color: "rgba(255,255,255,0.3)", fontSize: 12 }}>→</span>
+              <select
+                value={selected}
+                onChange={(e) => handleMatchSelect(pair.term, e.target.value)}
+                style={{
+                  flex: 2,
+                  fontSize: 13,
+                  color: selected ? "white" : "rgba(255,255,255,0.4)",
+                  background: selected ? "rgba(16,185,129,0.06)" : "rgba(255,255,255,0.03)",
+                  border: selected
+                    ? "1px solid rgba(16,185,129,0.3)"
+                    : "1px solid rgba(255,255,255,0.06)",
+                  borderRadius: "var(--radius)",
+                  padding: "8px 10px",
+                  outline: "none",
+                  cursor: "pointer",
+                }}
+              >
+                <option value="" disabled>
+                  Select definition…
+                </option>
+                {definitions.map((def) => (
+                  <option key={def} value={def} style={{ background: "#1a1a2e", color: "white" }}>
+                    {def}
+                  </option>
+                ))}
+              </select>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function ConceptView({
   concept,
   knowledgeState,
@@ -48,7 +281,7 @@ export function ConceptView({
 }) {
   const [phase, setPhase] = useState<"idle" | "session" | "results">("idle");
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [questions, setQuestions] = useState<Question[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Results | null>(null);
@@ -61,24 +294,24 @@ export function ConceptView({
     setError(null);
     startTransition(async () => {
       const result = await startRecallSession(concept.id);
-      if (!result.success || !result.sessionId || !result.questions) {
+      if (!result.success || !result.sessionId || !result.activities) {
         setError(result.error ?? "Failed to start session");
         return;
       }
       setSessionId(result.sessionId);
-      setQuestions(result.questions as Question[]);
+      setActivities(result.activities);
       setCurrentIndex(0);
       setAnswers({});
       setPhase("session");
     });
   }
 
-  function handleAnswer(questionId: string, value: string) {
-    setAnswers((prev) => ({ ...prev, [questionId]: value }));
+  function handleAnswer(activityId: string, value: string) {
+    setAnswers((prev) => ({ ...prev, [activityId]: value }));
   }
 
   function handleNext() {
-    if (currentIndex < questions.length - 1) {
+    if (currentIndex < activities.length - 1) {
       setCurrentIndex((i) => i + 1);
     }
   }
@@ -109,8 +342,9 @@ export function ConceptView({
     });
   }
 
-  const allAnswered = questions.length > 0 && questions.every((q) => answers[q.id]?.trim());
-  const currentQuestion = questions[currentIndex];
+  const allAnswered =
+    activities.length > 0 && activities.every((a) => isActivityAnswered(a, answers));
+  const currentActivity = activities[currentIndex];
 
   return (
     <div>
@@ -223,16 +457,16 @@ export function ConceptView({
                 transition: "box-shadow 150ms ease",
               }}
             >
-              {isPending ? "Generating questions…" : "Start Recall Session"}
+              {isPending ? "Generating activities…" : "Start Recall Session"}
             </button>
             <p style={{ fontSize: 13, color: "var(--text-faint)" }}>
-              Answer questions to test your understanding
+              Answer activities to test your understanding
             </p>
           </div>
         </>
       )}
 
-      {phase === "session" && currentQuestion && (
+      {phase === "session" && currentActivity && (
         <div>
           <p
             style={{
@@ -243,7 +477,7 @@ export function ConceptView({
               marginBottom: 16,
             }}
           >
-            Question {currentIndex + 1} of {questions.length}
+            Activity {currentIndex + 1} of {activities.length}
           </p>
 
           <div
@@ -259,81 +493,7 @@ export function ConceptView({
               boxShadow: "-2px 0 8px rgba(16,185,129,0.2)",
             }}
           >
-            <p style={{ fontSize: 16, fontWeight: 500, color: "white", marginBottom: 16 }}>
-              {currentQuestion.question}
-            </p>
-
-            {currentQuestion.type === "multiple_choice" && currentQuestion.options ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {currentQuestion.options.map((option) => {
-                  const isSelected = answers[currentQuestion.id] === option;
-                  return (
-                    <label
-                      key={option}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 12,
-                        background: isSelected ? "rgba(16,185,129,0.1)" : "rgba(255,255,255,0.02)",
-                        border: isSelected
-                          ? "1px solid rgba(16,185,129,0.4)"
-                          : "1px solid rgba(255,255,255,0.06)",
-                        borderRadius: "var(--radius)",
-                        padding: "12px 16px",
-                        cursor: "pointer",
-                        boxShadow: isSelected ? "0 0 0 1px rgba(16,185,129,0.2)" : "none",
-                        transition: "background 150ms ease, border-color 150ms ease",
-                      }}
-                    >
-                      <input
-                        type="radio"
-                        name={currentQuestion.id}
-                        value={option}
-                        checked={isSelected}
-                        onChange={() => handleAnswer(currentQuestion.id, option)}
-                        style={{ display: "none" }}
-                      />
-                      <span
-                        style={{
-                          width: 16,
-                          height: 16,
-                          borderRadius: "50%",
-                          border: isSelected
-                            ? "4px solid #10b981"
-                            : "1px solid rgba(255,255,255,0.2)",
-                          flexShrink: 0,
-                          background: "transparent",
-                          transition: "border 150ms ease",
-                        }}
-                      />
-                      <span style={{ fontSize: 14, color: "white" }}>{option}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            ) : (
-              <textarea
-                style={{
-                  width: "100%",
-                  borderRadius: "var(--radius)",
-                  border: "1px solid rgba(255,255,255,0.08)",
-                  background: "rgba(255,255,255,0.03)",
-                  padding: 12,
-                  fontSize: 14,
-                  color: "white",
-                  minHeight: 120,
-                  outline: "none",
-                  resize: "vertical",
-                  transition: "border-color 200ms ease",
-                  boxSizing: "border-box",
-                }}
-                placeholder="Type your answer…"
-                value={answers[currentQuestion.id] ?? ""}
-                onChange={(e) => handleAnswer(currentQuestion.id, e.target.value)}
-                onFocus={(e) => (e.target.style.borderColor = "rgba(16,185,129,0.5)")}
-                onBlur={(e) => (e.target.style.borderColor = "rgba(255,255,255,0.08)")}
-              />
-            )}
+            <ActivityCard activity={currentActivity} answers={answers} onAnswer={handleAnswer} />
           </div>
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -349,7 +509,7 @@ export function ConceptView({
               >
                 Previous
               </button>
-              {currentIndex < questions.length - 1 && (
+              {currentIndex < activities.length - 1 && (
                 <button onClick={handleNext} disabled={isPending} style={ghostBtn}>
                   Next
                 </button>
@@ -450,7 +610,8 @@ export function ConceptView({
 
           <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 24 }}>
             {results.questionFeedback.map((qf, i) => {
-              const q = questions.find((q) => q.id === qf.id);
+              const activity = activities.find((a) => a.id === qf.id);
+              const label = activity ? getActivityLabel(activity) : `Activity ${i + 1}`;
               return (
                 <div
                   key={qf.id}
@@ -475,9 +636,7 @@ export function ConceptView({
                       gap: 8,
                     }}
                   >
-                    <p style={{ fontSize: 13, fontWeight: 500, color: "white" }}>
-                      {q?.question ?? `Question ${i + 1}`}
-                    </p>
+                    <p style={{ fontSize: 13, fontWeight: 500, color: "white" }}>{label}</p>
                     <span
                       style={{
                         fontSize: 12,
