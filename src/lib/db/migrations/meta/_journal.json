@@ -29,6 +29,13 @@
       "when": 1780865008904,
       "tag": "0003_shocking_hulk",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1780867336597,
+      "tag": "0004_oval_golden_guardian",
+      "breakpoints": true
     }
   ]
 }
