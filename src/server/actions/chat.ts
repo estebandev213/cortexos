@@ -75,7 +75,7 @@ export async function askQuestion(params: {
 
       subjectContext = subject.title;
 
-      chunks = await findRelevantChunks({ query: question, userId: user.id });
+      chunks = await findRelevantChunks({ query: question, userId: user.id, subjectId });
     } else {
       return { success: false, error: "Either subjectId or importId is required" };
     }

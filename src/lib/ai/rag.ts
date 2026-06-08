@@ -2,7 +2,7 @@ import { generateText } from "ai";
 import { geminiFlash } from "@/lib/ai/index";
 import { eq, and, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { importChunksTable } from "@/lib/db/schema";
+import { importChunksTable, importsTable } from "@/lib/db/schema";
 import { embedQuery } from "@/lib/ai/embeddings";
 
 type Confidence = "high" | "medium" | "low";
@@ -36,24 +36,41 @@ export async function findRelevantChunks(params: {
   query: string;
   userId: string;
   importId?: string;
+  subjectId?: string;
   limit?: number;
 }): Promise<string[]> {
-  const { query, userId, importId, limit = 5 } = params;
+  const { query, userId, importId, subjectId, limit = 5 } = params;
 
   const queryEmbedding = await embedQuery(query);
   const vectorLiteral = `[${queryEmbedding.join(",")}]`;
 
-  const conditions = importId
-    ? and(eq(importChunksTable.userId, userId), eq(importChunksTable.importId, importId))
-    : eq(importChunksTable.userId, userId);
+  if (importId) {
+    const rows = await db
+      .select({ content: importChunksTable.content })
+      .from(importChunksTable)
+      .where(and(eq(importChunksTable.userId, userId), eq(importChunksTable.importId, importId)))
+      .orderBy(sql`${importChunksTable.embedding} <=> ${vectorLiteral}::vector`)
+      .limit(limit);
+    return rows.map((r) => r.content);
+  }
+
+  if (subjectId) {
+    const rows = await db
+      .select({ content: importChunksTable.content })
+      .from(importChunksTable)
+      .innerJoin(importsTable, eq(importChunksTable.importId, importsTable.id))
+      .where(and(eq(importChunksTable.userId, userId), eq(importsTable.subjectId, subjectId)))
+      .orderBy(sql`${importChunksTable.embedding} <=> ${vectorLiteral}::vector`)
+      .limit(limit);
+    return rows.map((r) => r.content);
+  }
 
   const rows = await db
     .select({ content: importChunksTable.content })
     .from(importChunksTable)
-    .where(conditions)
+    .where(eq(importChunksTable.userId, userId))
     .orderBy(sql`${importChunksTable.embedding} <=> ${vectorLiteral}::vector`)
     .limit(limit);
-
   return rows.map((r) => r.content);
 }
 
@@ -81,6 +98,7 @@ Rules:
 - If the answer is NOT in the chunks at all, respond: "Based on your material, I could not find information about this topic."
 - Never hallucinate or invent facts not present in the chunks.
 - Frame your answer as "Based on your material, ..."
+- Important: Do not reference 'Chunk 1', 'Chunk 2', or any chunk numbers in your answer. Answer naturally and fluently as if reading from a single coherent document. Never say 'based on Chunk X' or 'in Chunk X'.
 
 Respond in json with this exact structure:
 {"answer": "<your answer>", "confidence": "<high|medium|low>"}
